@@ -1,0 +1,25 @@
+{
+  "name": "gneol-sdk",
+  "version": "0.1.0",
+  "description": "SDK for building tools and programs for the Gneol AI platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs",
+    "pack": "npm pack"
+  },
+  "files": ["dist/**/*"],
+  "keywords": ["gneol", "ai", "sdk", "tools"],
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  }
+}
