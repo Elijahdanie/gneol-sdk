@@ -4,7 +4,7 @@
 
 
 
-import { parentPort } from 'worker_threads';
+import { parentPort as workerParentPort } from 'worker_threads';
 
 export type toolDefinition = {
     name: string;
@@ -24,9 +24,15 @@ export class Module {
     private name!: string;
     private methods!: Record<string, toolDefinition>
     private cbHandler: Record<string, (state: boolean) => void> = {}
+    private _parentPort = workerParentPort;
+
     constructor(name: string) {
         this.name = name;
         this.methods = {};
+    }
+
+    setParentPort(port: any) {
+        this._parentPort = port;
     }
 
     tool = (definition: toolDefinition) => {
@@ -42,9 +48,9 @@ export class Module {
         if (_method) {
             try {
                 let methodLog = _method.action ? await _method.action(args) : null;
-                parentPort?.postMessage({ id, type: 'action', action: methodLog ? methodLog : log });
+                this._parentPort?.postMessage({ id, type: 'action', action: methodLog ? methodLog : log });
             } catch (error) {
-                parentPort?.postMessage({ id, type: 'action', action: log });
+                this._parentPort?.postMessage({ id, type: 'action', action: log });
             }
             return await _method.func(args);
         } else {
@@ -60,18 +66,20 @@ export class Module {
             if (permType === 'string' || permType === 'boolean' && permission === true) {
                 const cbKey = this.generateRandomString(16);
                 this.cbHandler[cbKey] = async () => {
-                    await this._invokeResponse(e);
+                    await this._invoke(e);
                 }
                 const question = permType === 'string' ? permission : `Agent is seeking permission to execute - ${_method.name}({${JSON.stringify(e.args, null, 2)}})`;
-                parentPort?.postMessage({ id: e.id, type: 'auth', permission: {
-                    question,
-                    pId: cbKey
-                } });
+                this._parentPort?.postMessage({
+                    id: e.id, type: 'auth', permission: {
+                        question,
+                        pId: cbKey
+                    }
+                });
                 return true;
             }
 
             if (permType === 'boolean' && permission === false) {
-                parentPort?.postMessage({ id: e.id, type: 'invoke', data: 'Permission denied' });
+                this._parentPort?.postMessage({ id: e.id, type: 'invoke', data: 'Permission denied' });
                 return true
             }
         }
@@ -87,29 +95,29 @@ export class Module {
         return result;
     }
 
-    _invokeResponse = async (e: invokeDefinition) => {
+    _invoke = async (e: invokeDefinition) => {
         const result = await this.invoke(e.id, e.method, e.args);
-        parentPort?.postMessage({ id: e.id, type: 'invoke', data: result });
+        this._parentPort?.postMessage({ id: e.id, type: 'invoke', data: result });
     }
 
     parse = () => {
-        parentPort?.on('message', async (e: any) => {
+        this._parentPort?.on('message', async (e: any) => {
             try {
                 if (e.type === 'info') {
                     const docs = this.methodDoc();
-                    parentPort?.postMessage({ id: e.id, type: 'info', data: docs });
+                    this._parentPort?.postMessage({ id: e.id, type: 'info', data: docs });
                 } else if (e.type === 'invoke') {
                     // intercept auth
                     if (await this.handleAuthCb(e)) {
                         return;
                     }
-                    await this._invokeResponse(e);
+                    await this._invoke(e);
                 } else if (e.type === 'auth') {
                     const cb = this.cbHandler[e.pId];
                     if (cb) cb(e.state);
                 }
             } catch (err: any) {
-                parentPort?.postMessage({ id: e.id, type: 'error', message: err.message });
+                this._parentPort?.postMessage({ id: e.id, type: 'error', message: err.message });
             }
         });
     }
