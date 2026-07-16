@@ -1,0 +1,65 @@
+{
+  "resourceIds": [
+    "__program__",
+    "eagle-eye",
+    "Marcus",
+    "trigger_1784206297914_7hs11x",
+    "import_1784206297914"
+  ],
+  "resources": {
+    "__program__": {
+      "type": "program",
+      "data": {
+        "name": "MyApp",
+        "model": "deepseek-v4-flash",
+        "env": ".env",
+        "contexts": [
+          {
+            "label": "Policy",
+            "text": "Never share keys."
+          },
+          {
+            "label": "FAQ",
+            "resource": "/docs/faq.md"
+          }
+        ]
+      }
+    },
+    "eagle-eye": {
+      "type": "model",
+      "data": {
+        "name": "eagle-eye",
+        "provider": "openrouter",
+        "modelId": "openai/gpt-4o",
+        "apiKey": "OPENROUTER_API_KEY",
+        "temperature": 0.2,
+        "maxTokens": 4000
+      }
+    },
+    "Marcus": {
+      "type": "sentinel",
+      "data": {
+        "name": "Marcus",
+        "model": "eagle-eye",
+        "id": "ttc_sentinel_marcus_001",
+        "description": "Handles complex queries"
+      }
+    },
+    "trigger_1784206297914_7hs11x": {
+      "type": "at",
+      "data": {
+        "timeExpr": "every:10min",
+        "do": [
+          "Health check"
+        ],
+        "max": 5
+      }
+    },
+    "import_1784206297914": {
+      "type": "import",
+      "data": {
+        "path": "shared_tasks.gneol"
+      }
+    }
+  }
+}
