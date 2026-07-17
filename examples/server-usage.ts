@@ -20,6 +20,8 @@ async function main() {
   events.on('action_log', (data: any) => {
     console.log('Received event:', data);
   });
+  events.setAgent('');
+  events.chat('Bro what is up my guy')
   console.log('Server running on http://localhost:3456');
 }
 

@@ -1,6 +1,7 @@
 import { Gneol } from '../sdk.js';
-import { IResource } from '../types/index.js';
+import { IResource, IState } from '../types/index.js';
 import { Program } from './Programs/Program.js';
+import { execAsync } from '../utils/exec.js';
 
 export class ProgramManager implements IResource<{ id: string; name: string }> {
   _sdk: Gneol;
@@ -16,6 +17,12 @@ export class ProgramManager implements IResource<{ id: string; name: string }> {
   }
 
   fetch = async (id: string): Promise<Program> => {
+    if (id.startsWith('/')) {
+      // Load from .gneol file via CLI
+      const { stdout } = await execAsync(`gneol-cli convert -f "${id}" -t json`);
+      const state: IState = JSON.parse(stdout);
+      return new Program(id, this._sdk.db, state, id);
+    }
     const state = await this._sdk.db.get(id);
     return new Program(id, this._sdk.db, state);
   }
@@ -25,7 +32,7 @@ export class ProgramManager implements IResource<{ id: string; name: string }> {
     const programs: { id: string; name: string }[] = [];
     for (const key of keys) {
       const state = await this._sdk.db.get(key);
-      if (state && state.resources['__program__']) {
+      if (state && state.resources && state.resources['__program__']) {
         programs.push({ id: key, name: state.resources['__program__'].data.name });
       } else {
         programs.push({ id: key, name: key });

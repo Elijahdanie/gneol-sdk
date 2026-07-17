@@ -66,7 +66,7 @@ async function main() {
   console.log('Models:', models);
 
   // 13. Deploy via Gneol CLI (requires `gneol` in PATH)
-  // await program.deploy();
+  await program.deploy();
 }
 
 main().catch(console.error);

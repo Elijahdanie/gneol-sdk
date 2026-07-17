@@ -1,4 +1,6 @@
 import { EventEmitter } from 'node:events';
+import { RPCClient } from './core.js';
+import { execAsync } from '../utils/exec.js';
 
 export type GneolEvents =
     | 'message'
@@ -25,7 +27,13 @@ export type EventPayload<T extends GneolEvents = GneolEvents> = {
 };
 
 export class GneolEventEmitter {
-    private _emitter = new EventEmitter();
+    private _emitter = new EventEmitter()
+    private core: RPCClient;
+    private id: string = '';
+      
+    constructor(url: string){
+        this.core = new RPCClient(url, async ()=> '')
+    }
 
     on(event: GneolEvents, cb: (...args: any[]) => void): this {
         this._emitter.on(event, cb);
@@ -37,6 +45,10 @@ export class GneolEventEmitter {
         return this;
     }
 
+    setAgent(id: string){
+        this.id = id;
+    }
+
     emit(event: string, payload: any): boolean {
         return this._emitter.emit(event, payload);
     }
@@ -44,6 +56,22 @@ export class GneolEventEmitter {
     removeAllListeners(event?: string): this {
         this._emitter.removeAllListeners(event);
         return this;
+    }
+
+    async chat(message: string){
+        return await this.core.GneolCLI.message(this.id, message);
+    }
+
+    async history(page: number, limit: number){
+        return await this.core.GneolCLI.history(this.id, limit, page);
+    }
+
+    async trigger(message: string){
+        return await this.core.GneolCLI.trigger(this.id, message)
+    }
+
+    async approveFunction(pId: string, state: boolean, message: string){
+        return await this.core.GneolCLI.approveFunction(pId, state, message);
     }
 
     /** Expose the underlying EventEmitter for advanced usage */

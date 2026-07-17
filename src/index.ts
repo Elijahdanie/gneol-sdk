@@ -1,3 +1,4 @@
+export { Server } from './server/server.js';
 export { Module } from './tool.js';
 export { Gneol } from './sdk.js';
 export { Program, ProgramHeader } from './resources/Programs/Program.js';

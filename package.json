@@ -1,14 +1,14 @@
 {
   "name": "gneol-sdk",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "SDK for building tools and programs for the Gneol AI platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && npm pack",
     "test": "node --experimental-vm-modules --test tests/*.test.mjs",
-    "pack": "npm pack"
+    "pack": "tsc && npm pack"
   },
   "files": [
     "dist/**/*"

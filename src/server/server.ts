@@ -12,6 +12,7 @@ import {
   handleNotFound,
 } from './handlers/index.js';
 import type { HandlerContext } from './handlers/types.js';
+import { RPCClient } from './core.js';
 
 /**
  * Checks whether a Module exposes a tool with the given method key
@@ -33,10 +34,14 @@ function writeSSE(res: http.ServerResponse, event: string, data: any) {
 }
 
 export class Server {
-  private readonly events: GneolEventEmitter = new GneolEventEmitter();
+  private readonly events: GneolEventEmitter;
   private modules: Module[] = [];
   private streams = new Map<string, http.ServerResponse>();
   private server: http.Server | null = null;
+
+  constructor(url?: string){
+    this.events = new GneolEventEmitter(url as any);
+  }
 
   async serve(port: number, modules: Module[]): Promise<GneolEventEmitter> {
     this.modules = modules;
