@@ -7,19 +7,43 @@ export class Mcp implements IResource<IMcpDirective> {
     this.state = state;
   }
 
-  async create(payload: IMcpDirective): Promise<string> {
-    const id = payload.name || `mcp_${Date.now()}`;
-    this.state.resources[id] = { type: 'mcp', data: payload };
-    if (!this.state.resourceIds.includes(id)) {
-      this.state.resourceIds.push(id);
+  async get(id: string): Promise<IMcpDirective | undefined> {
+    const resource = this.state.resources[id];
+    if (resource?.type === 'mcp') return resource.data as IMcpDirective;
+    return undefined;
+  }
+
+  async clear(): Promise<void> {
+    const keys = this.state.resourceIds.filter(id => this.state.resources[id]?.type === 'mcp');
+    this.state.resourceIds = this.state.resourceIds.filter(id => !keys.includes(id));
+    for (const key of keys) {
+      delete this.state.resources[key];
     }
+  }
+
+  async create(payload: IMcpDirective): Promise<string> {
+    const id = this.nextId('mcp');
+    this.state.resources[id] = { type: 'mcp', data: payload };
+    this.state.resourceIds.push(id);
     return id;
   }
 
-  async list(): Promise<IMcpDirective[]> {
+  private nextId(prefix: string): string {
+    let max = -1;
+    for (const id of this.state.resourceIds) {
+      const match = id.match(new RegExp(`^${prefix}_(\\d+)$`));
+      if (match) {
+        const n = parseInt(match[1], 10);
+        if (n > max) max = n;
+      }
+    }
+    return `${prefix}_${max + 1}`;
+  }
+
+  async list(): Promise<(IMcpDirective & { resourceId: string })[]> {
     return this.state.resourceIds
       .filter(id => this.state.resources[id]?.type === 'mcp')
-      .map(id => this.state.resources[id].data as IMcpDirective);
+      .map(id => ({ ...(this.state.resources[id].data as IMcpDirective), resourceId: id }));
   }
 
   async delete(id: string): Promise<void> {

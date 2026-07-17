@@ -10,21 +10,11 @@ export interface IState {
 
 export interface IResource<T> {
   create: (payload: T) => Promise<string>
-  list: () => Promise<T[]>
+  get: (id: string) => Promise<T | undefined>
+  list: () => Promise<(T & { resourceId: string })[]>
   delete: (id: string) => Promise<void>
   update: (id: string, payload: Partial<T>) => Promise<void>
-}
-
-export interface Database {
-  get: (key: string) => Promise<any>
-  set: (key: string, value: any) => Promise<any>
-  delete: (key: string) => Promise<any>
-  list: () => Promise<string[]>
-}
-
-export type ConnConfig = {
-  store: 'file' | 'redis' | 'sqlite'
-  path: string
+  clear: () => Promise<void>
 }
 
 export interface IProgramDirective {
@@ -97,4 +87,5 @@ export interface IOnDirective {
 
 export interface IImportDirective {
   path: string
+  id?: string
 }

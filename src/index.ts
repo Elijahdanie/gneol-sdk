@@ -1,6 +1,6 @@
 export { Server } from './server/server.js';
 export { Module } from './tool.js';
-export { Gneol } from './sdk.js';
+// Gneol removed — use Program directly
 export { Program, ProgramHeader } from './resources/Programs/Program.js';
 export { Models } from './resources/Programs/Models.js';
 export { Sentinels } from './resources/Programs/Sentinels.js';
@@ -9,6 +9,6 @@ export { Tools } from './resources/Programs/Tools.js';
 export { Mcp } from './resources/Programs/Mcp.js';
 export { Triggers } from './resources/Programs/Triggers.js';
 export { Imports } from './resources/Programs/Imports.js';
-export { ProgramManager } from './resources/ProgramManager.js';
+// ProgramManager removed — use Program, Models, Sentinels, etc. directly
 export { execAsync } from './utils/exec.js';
 export * from './types/index.js';

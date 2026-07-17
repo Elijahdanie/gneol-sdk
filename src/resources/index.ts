@@ -1,4 +1,3 @@
-export { ProgramManager } from './ProgramManager.js';
 export { Program, ProgramHeader } from './Programs/Program.js';
 export { Models } from './Programs/Models.js';
 export { Sentinels } from './Programs/Sentinels.js';

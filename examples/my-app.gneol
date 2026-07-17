@@ -1,0 +1,42 @@
+program("MyApp")
+    .name("Calm-Hawk-a40f")
+    .traits("calm, resourceful, intelligent")
+    .backstory("A calm-hawk-a40f agent created from a .gneol script.")
+    .model("deepseek-v4-flash")
+    .env(".env")
+    .context("Policy").text("Never share keys.")
+    .context("FAQ").resource("/docs/faq.md")
+
+model("eagle-eye")
+    .provider("openrouter")
+    .modelId("openai/gpt-4o")
+    .apiKey("OPENROUTER_API_KEY")
+    .temperature(0.2)
+    .maxTokens(4000)
+
+sentinel("Marcus")
+    .model("eagle-eye")
+    .description("Handles complex queries")
+
+at("every:10min")
+    .do("Health check")
+    .max(5)
+
+import("shared_tasks.gneol")
+model("eagle-eye")
+    .provider("openrouter")
+    .modelId("openai/gpt-4o")
+    .apiKey("OPENROUTER_API_KEY")
+    .temperature(0.2)
+    .maxTokens(4000)
+
+sentinel("Marcus")
+    .model("eagle-eye")
+    .id("ttc_sentinel_marcus_001")
+    .description("Handles complex queries")
+
+at("every:10min")
+    .do("Health check")
+    .max(5)
+
+import("shared_tasks.gneol")

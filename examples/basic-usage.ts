@@ -1,19 +1,10 @@
-import { Gneol } from '../dist/index.js';
+import { Program } from '../dist/index.js';
 
 async function main() {
-  // 1. Initialize the SDK with a file-backed store (directory auto-created)
-  const sdk = new Gneol({ store: 'file', path: './data' });
+  // 1. Point to a .gneol file — loads if exists, else starts empty
+  const program = new Program('./examples/my-app.gneol');
 
-  // 2. Create a new program
-  const programId = await sdk.program.create({
-    id: 'my-app',
-    name: 'MyApp',
-  });
-
-  // 4. Fetch the program object (loads state from disk)
-  const program = await sdk.program.fetch('my-app');
-
-  // 5. Set the program header
+  // 2. Set the program header (synchronous)
   program.header.set({
     name: 'MyApp',
     model: 'deepseek-v4-flash',
@@ -24,7 +15,7 @@ async function main() {
     ],
   });
 
-  // 6. Add a model directive
+  // 3. Add a model directive (async I/O — mutates in-memory state)
   await program.models.create({
     name: 'eagle-eye',
     provider: 'openrouter',
@@ -34,7 +25,7 @@ async function main() {
     maxTokens: 4000,
   });
 
-  // 7. Add a sentinel directive
+  // 4. Add a sentinel directive
   await program.sentinels.create({
     name: 'Marcus',
     model: 'eagle-eye',
@@ -42,33 +33,26 @@ async function main() {
     description: 'Handles complex queries',
   });
 
-  // 8. Add a time-based trigger
+  // 5. Add a time-based trigger
   await program.triggers.create({
     timeExpr: 'every:10min',
     do: ['Health check'],
     max: 5,
   });
 
-  // 9. Add an import
+  // 6. Add an import (synchronous)
   program.imports.add('shared_tasks.gneol');
 
-  // 10. Compile to .gneol string
-  const compiled = program.compile();
-  console.log('Compiled .gneol:');
-  console.log(compiled);
+  // 7. List models (in-memory, no I/O)
+  console.log('Models:', await program.models.list());
 
-  // 11. Persist to disk
+  // 8. Persist to disk — writes .gneol file via CLI
   await program.save();
+  console.log('Saved to', program.filePath);
 
-  // 12. Later: re‑fetch and list models
-  const fetched = await sdk.program.fetch('my-app');
-  const models = await fetched.models.list();
-  console.log('Models:', models);
-
-  // 13. Deploy via Gneol CLI (requires `gneol` in PATH)
+  // 9. Deploy via Gneol CLI (requires `gneol` in PATH)
   await program.deploy();
+  console.log('Deployed.');
 }
-
-main().catch(console.error);
 
 main().catch(console.error);
