@@ -1,50 +1,120 @@
 import { Module } from './tool.js';
+import { EventEmitter } from 'events';
+
+type AuthPayload = {
+  question: string;
+  toolName: string;
+  moduleName: string;
+  args: any;
+  approve: () => void;
+  reject: (err?: any) => void;
+};
+
+type ActionPayload = {
+  toolName: string;
+  moduleName: string;
+  args: any;
+  result: any;
+};
 
 /**
- * A local (in-process) runtime for Gneol tools.
+ * A local (in-process) runtime that serves multiple tool modules.
  * 
- * Creates a `Module` that runs in the same process (no worker thread).
- * Tools are registered via `.tool()` and invoked directly via the returned `tools` proxy.
+ * Accepts an array of module names. Returns:
+ * - `modules` – an object of { [moduleName]: Module } to register tools.
+ * - `on` – listen for 'auth' and 'action' events.
+ * - `invoke(moduleName, toolName, args)` – call any tool from any module.
  * 
  * @example
  * ```typescript
- * const { tools, module } = createLocalRuntime('MyTools');
- * module.tool({
- *   name: 'greet',
- *   description: 'Say hello',
+ * const { modules, on, invoke } = serverLocalModules(['Math', 'Greet']);
+ * 
+ * on('auth', async ({ question, approve }) => {
+ *   console.log('Auth:', question);
+ *   await approve();
+ * });
+ * on('action', ({ result }) => console.log('Action:', result));
+ * 
+ * modules.Greet.tool({
+ *   name: 'hello',
  *   parameters: z.object({ name: z.string() }),
- *   func: (args) => `Hello, ${args.name}!`,
+ *   func: (args) => `Hello ${args.name}!`,
  * });
  * 
- * const result = await tools.greet({ name: 'World' });
- * console.log(result); // "Hello, World!"
+ * const r = await invoke('Greet', 'hello', { name: 'Alice' });
+ * console.log(r); // "Hello Alice!"
  * ```
  */
-export function createLocalRuntime(name: string) {
-  const module = new Module(name);
+export function serverLocalModules(moduleNames: string[]) {
+  const emitter = new EventEmitter();
+  const modules: Record<string, Module> = {};
 
-  // Replace the worker port with a no-op stub — we bypass all messaging
-  module.setParentPort({
-    postMessage() {
-      // intentionally no-op: action logs are ignored in local mode
-    },
-    on() {
-      // intentionally no-op
-    },
-  } as any);
+  for (const name of moduleNames) {
+    const module = new Module(name);
+    // Stub out the worker port — we don't use messaging
+    module.setParentPort({
+      postMessage() {},
+      on() {},
+    } as any);
+    modules[name] = module;
+  }
 
-  // Proxy that looks up the tool method by name and calls the func directly
-  // We use the closure's `name` param since Module.name is private.
-  const tools = new Proxy({} as Record<string, (args: any) => Promise<any>>, {
-    get(_, prop: string) {
-      return async (args: any) => {
-        const key = `tool.${name}.${prop}`;
-        const m = (module as any).methods?.[key];
-        if (!m) throw new Error(`Tool "${prop}" not found in module "${name}"`);
-        return m.func(args);
-      };
-    },
-  });
+  /**
+   * Invoke a tool by module name and tool name.
+   * Dispatches to the correct module, handles auth and action lifecycle.
+   */
+  async function invoke(moduleName: string, toolName: string, args: any): Promise<any> {
+    const module = modules[moduleName];
+    if (!module) throw new Error(`Module "${moduleName}" not found`);
 
-  return { module, tools };
+    const key = `tool.${moduleName}.${toolName}`;
+    const m = (module as any).methods?.[key];
+    if (!m) throw new Error(`Tool "${toolName}" not found in module "${moduleName}"`);
+
+    // ---- Auth phase ----
+    if (m.auth) {
+      const permission = await m.auth(args);
+      const permType = typeof permission;
+      if (permType === 'boolean') {
+        if (permission === false) throw new Error('Permission denied');
+      } else if (permType === 'string') {
+        await new Promise<void>((resolve, reject) => {
+          emitter.emit('auth', {
+            question: permission as string,
+            toolName,
+            moduleName,
+            args,
+            approve: () => resolve(),
+            reject: (err?: any) => reject(new Error(err || 'Permission denied')),
+          } as AuthPayload);
+        });
+      }
+    }
+
+    // ---- Execute ----
+    const result = await m.func(args);
+
+    // ---- Action log phase ----
+    if (m.action) {
+      try {
+        const actionResult = await m.action(args);
+        emitter.emit('action', {
+          toolName,
+          moduleName,
+          args,
+          result: actionResult ?? result,
+        } as ActionPayload);
+      } catch {
+        // action failures are non-fatal
+      }
+    }
+
+    return result;
+  }
+
+  const on = emitter.on.bind(emitter);
+  const off = emitter.off.bind(emitter);
+  const removeAllListeners = emitter.removeAllListeners.bind(emitter);
+
+  return { modules, invoke, on, off, removeAllListeners };
 }
