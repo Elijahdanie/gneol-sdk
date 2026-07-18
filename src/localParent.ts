@@ -2,12 +2,11 @@ import { Module } from './tool.js';
 import { EventEmitter } from 'events';
 
 type AuthPayload = {
+  pId: string;
   question: string;
   toolName: string;
   moduleName: string;
   args: any;
-  approve: () => void;
-  reject: (err?: any) => void;
 };
 
 type ActionPayload = {
@@ -19,49 +18,46 @@ type ActionPayload = {
 
 /**
  * A local (in-process) runtime that serves multiple pre‑created Modules.
- * 
- * Accepts an array of already‑instantiated `Module` objects (tools can be
- * registered on them before or after). Returns:
- * - `modules` – same array keyed by module name for convenience.
- * - `on` – listen for 'auth' and 'action' events.
- * - `invoke(moduleName, toolName, args)` – call any tool from any module.
- * 
+ *
+ * Uses a `pId`‑based auth approval pattern: when a tool requires auth,
+ * it emits an `'auth'` event with a unique `pId`. The host calls
+ * `approve(pId, state, message?)` to approve or reject.
+ *
+ * Accepts an array of already‑instantiated `Module` objects.
+ * Returns `{ modules, invoke, approve, on, off, removeAllListeners }`.
+ *
  * @example
  * ```typescript
  * const greetMod = new Module('Greet');
  * greetMod.tool({ name: 'hello', … });
- * 
- * const mathMod = new Module('Math');
- * mathMod.tool({ name: 'add', … });
- * 
- * const { invoke, on } = serverLocalModules([greetMod, mathMod]);
- * 
- * on('auth', async ({ question, approve }) => {
- *   console.log('Auth:', question);
- *   await approve();
+ *
+ * const { invoke, on, approve } = serverLocalModules([greetMod]);
+ *
+ * on('auth', ({ pId, question }) => {
+ *   // Ask user, then: approve(pId, true) or approve(pId, false)
  * });
- * 
- * const r = await invoke('Greet', 'hello', { name: 'Alice' });
+ *
+ * const result = await invoke('Greet', 'hello', { name: 'Alice' });
  * ```
  */
 export function serverLocalModules(modules: Module[]) {
   const emitter = new EventEmitter();
   const registry: Record<string, Module> = {};
+  const pendingAuth = new Map<string, { resolve: () => void; reject: (err: Error) => void; toolName: string; moduleName: string }>();
+  let pIdCounter = 0;
 
   for (const module of modules) {
-    const name = (module as any).name; // private, but we know it's set
+    const name = (module as any).name;
     registry[name] = module;
     // Stub out the worker port — we don't use messaging
     module.setParentPort({
       postMessage() {},
       on() {},
     } as any);
-    // Ensure tools can be registered after calling serverLocalModules
   }
 
   /**
    * Invoke a tool by module name and tool name.
-   * Dispatches to the correct module, handles auth and action lifecycle.
    */
   async function invoke(moduleName: string, toolName: string, args: any): Promise<any> {
     const module = registry[moduleName];
@@ -78,14 +74,15 @@ export function serverLocalModules(modules: Module[]) {
       if (permType === 'boolean') {
         if (permission === false) throw new Error('Permission denied');
       } else if (permType === 'string') {
+        const pId = `p_${++pIdCounter}`;
         await new Promise<void>((resolve, reject) => {
+          pendingAuth.set(pId, { resolve, reject, toolName, moduleName });
           emitter.emit('auth', {
+            pId,
             question: permission as string,
             toolName,
             moduleName,
             args,
-            approve: () => resolve(),
-            reject: (err?: any) => reject(new Error(err || 'Permission denied')),
           } as AuthPayload);
         });
       }
@@ -112,9 +109,24 @@ export function serverLocalModules(modules: Module[]) {
     return result;
   }
 
+  /**
+   * Approve or reject a pending auth request.
+   * Mimics the postMessage pattern: approve(pId, true/false, message?)
+   */
+  function approve(pId: string, state: boolean, message?: string) {
+    const pending = pendingAuth.get(pId);
+    if (!pending) return;
+    if (state) {
+      pending.resolve();
+    } else {
+      pending.reject(new Error(message || 'Permission denied'));
+    }
+    pendingAuth.delete(pId);
+  }
+
   const on = emitter.on.bind(emitter);
   const off = emitter.off.bind(emitter);
   const removeAllListeners = emitter.removeAllListeners.bind(emitter);
 
-  return { modules: registry, invoke, on, off, removeAllListeners };
+  return { modules: registry, invoke, approve, on, off, removeAllListeners };
 }

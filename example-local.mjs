@@ -33,12 +33,12 @@ mathMod.tool({
 });
 
 // Create the local server with those modules
-const { invoke, on } = serverLocalModules([greetMod, mathMod]);
+const { invoke, on, approve } = serverLocalModules([greetMod, mathMod]);
 
-// Listen for auth prompts
-on('auth', async ({ question, moduleName, toolName, approve }) => {
+// Listen for auth prompts — respond via approve(pId, state, message?)
+on('auth', ({ pId, question, moduleName, toolName }) => {
   console.log(`[Auth] ${moduleName}.${toolName}: ${question}`);
-  await approve();
+  approve(pId, true); // auto-approve for demo
 });
 
 // Listen for action logs
@@ -78,6 +78,26 @@ try {
 }
 
 console.log('=== Auth rejection ===');
+console.log('=== Manual rejection via approve(pId, false) ===');
+const rejectMod = new Module('RejectDemo');
+rejectMod.tool({
+  name: 'needsApproval',
+  parameters: z.any(),
+  auth: () => 'Do you approve this?',
+  func: () => 'runs on approval',
+});
+const { invoke: invokeRej, on: onRej, approve: approveRej } = serverLocalModules([rejectMod]);
+onRej('auth', ({ pId, question }) => {
+  console.log(`[Auth] Demo: ${question}`);
+  approveRej(pId, false, 'User declined');
+});
+try {
+  await invokeRej('RejectDemo', 'needsApproval', {});
+} catch (e) {
+  console.log('Caught:', e.message);
+}
+
+
 greetMod.tool({
   name: 'blocked',
   parameters: z.any(),
