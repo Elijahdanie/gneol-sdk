@@ -7,6 +7,7 @@ type AuthPayload = {
   toolName: string;
   moduleName: string;
   args: any;
+  id?: string;
 };
 
 type ActionPayload = {
@@ -14,6 +15,7 @@ type ActionPayload = {
   moduleName: string;
   args: any;
   result: any;
+  id?: string;
 };
 
 /**
@@ -59,7 +61,7 @@ export function serverLocalModules(modules: Module[]) {
   /**
    * Invoke a tool by module name and tool name.
    */
-  async function invoke(moduleName: string, toolName: string, args: any): Promise<any> {
+  async function invoke(moduleName: string, toolName: string, args: any, id?: string): Promise<any> {
     const module = registry[moduleName];
     if (!module) throw new Error(`Module "${moduleName}" not found`);
 
@@ -69,7 +71,7 @@ export function serverLocalModules(modules: Module[]) {
 
     // ---- Auth phase ----
     if (m.auth) {
-      const permission = await m.auth(args);
+      const permission = await m.auth(args, id);
       const permType = typeof permission;
       if (permType === 'boolean') {
         if (permission === false) throw new Error('Permission denied');
@@ -83,23 +85,25 @@ export function serverLocalModules(modules: Module[]) {
             toolName,
             moduleName,
             args,
+            id,
           } as AuthPayload);
         });
       }
     }
 
     // ---- Execute ----
-    const result = await m.func(args);
+    const result = await m.func(args, id);
 
     // ---- Action log phase ----
     if (m.action) {
       try {
-        const actionResult = await m.action(args);
+        const actionResult = await m.action(args, id);
         emitter.emit('action', {
           toolName,
           moduleName,
           args,
           result: actionResult ?? result,
+          id,
         } as ActionPayload);
       } catch {
         // action failures are non-fatal
