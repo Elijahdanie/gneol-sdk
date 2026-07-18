@@ -18,45 +18,45 @@ type ActionPayload = {
 };
 
 /**
- * A local (in-process) runtime that serves multiple tool modules.
+ * A local (in-process) runtime that serves multiple pre‑created Modules.
  * 
- * Accepts an array of module names. Returns:
- * - `modules` – an object of { [moduleName]: Module } to register tools.
+ * Accepts an array of already‑instantiated `Module` objects (tools can be
+ * registered on them before or after). Returns:
+ * - `modules` – same array keyed by module name for convenience.
  * - `on` – listen for 'auth' and 'action' events.
  * - `invoke(moduleName, toolName, args)` – call any tool from any module.
  * 
  * @example
  * ```typescript
- * const { modules, on, invoke } = serverLocalModules(['Math', 'Greet']);
+ * const greetMod = new Module('Greet');
+ * greetMod.tool({ name: 'hello', … });
+ * 
+ * const mathMod = new Module('Math');
+ * mathMod.tool({ name: 'add', … });
+ * 
+ * const { invoke, on } = serverLocalModules([greetMod, mathMod]);
  * 
  * on('auth', async ({ question, approve }) => {
  *   console.log('Auth:', question);
  *   await approve();
  * });
- * on('action', ({ result }) => console.log('Action:', result));
- * 
- * modules.Greet.tool({
- *   name: 'hello',
- *   parameters: z.object({ name: z.string() }),
- *   func: (args) => `Hello ${args.name}!`,
- * });
  * 
  * const r = await invoke('Greet', 'hello', { name: 'Alice' });
- * console.log(r); // "Hello Alice!"
  * ```
  */
-export function serverLocalModules(moduleNames: string[]) {
+export function serverLocalModules(modules: Module[]) {
   const emitter = new EventEmitter();
-  const modules: Record<string, Module> = {};
+  const registry: Record<string, Module> = {};
 
-  for (const name of moduleNames) {
-    const module = new Module(name);
+  for (const module of modules) {
+    const name = (module as any).name; // private, but we know it's set
+    registry[name] = module;
     // Stub out the worker port — we don't use messaging
     module.setParentPort({
       postMessage() {},
       on() {},
     } as any);
-    modules[name] = module;
+    // Ensure tools can be registered after calling serverLocalModules
   }
 
   /**
@@ -64,7 +64,7 @@ export function serverLocalModules(moduleNames: string[]) {
    * Dispatches to the correct module, handles auth and action lifecycle.
    */
   async function invoke(moduleName: string, toolName: string, args: any): Promise<any> {
-    const module = modules[moduleName];
+    const module = registry[moduleName];
     if (!module) throw new Error(`Module "${moduleName}" not found`);
 
     const key = `tool.${moduleName}.${toolName}`;
@@ -116,5 +116,5 @@ export function serverLocalModules(moduleNames: string[]) {
   const off = emitter.off.bind(emitter);
   const removeAllListeners = emitter.removeAllListeners.bind(emitter);
 
-  return { modules, invoke, on, off, removeAllListeners };
+  return { modules: registry, invoke, on, off, removeAllListeners };
 }

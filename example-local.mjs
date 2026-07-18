@@ -1,8 +1,39 @@
-import { serverLocalModules } from './dist/index.js';
+import { Module, serverLocalModules } from './dist/index.js';
 import z from 'zod';
 
-// Create a local server with multiple modules
-const { modules, invoke, on } = serverLocalModules(['Greet', 'Math']);
+// Define modules with their tools first
+const greetMod = new Module('Greet');
+greetMod.tool({
+  name: 'hello',
+  description: 'Say hello',
+  parameters: z.object({ name: z.string(), title: z.string().optional() }),
+  auth: (args) => args.name ? true : 'Name is required',
+  action: (args) => `Greeted ${args.title ? args.title + ' ' : ''}${args.name}`,
+  func: (args) => `Hello, ${args.title ? args.title + ' ' : ''}${args.name}!`,
+});
+greetMod.tool({
+  name: 'echo',
+  parameters: z.any(),
+  func: (args) => args,
+});
+
+const mathMod = new Module('Math');
+mathMod.tool({
+  name: 'add',
+  description: 'Add two numbers',
+  parameters: z.object({ a: z.number(), b: z.number() }),
+  output: z.number(),
+  action: (args) => `${args.a} + ${args.b} = ${args.a + args.b}`,
+  func: (args) => args.a + args.b,
+});
+mathMod.tool({
+  name: 'multiply',
+  parameters: z.object({ a: z.number(), b: z.number() }),
+  func: (args) => args.a * args.b,
+});
+
+// Create the local server with those modules
+const { invoke, on } = serverLocalModules([greetMod, mathMod]);
 
 // Listen for auth prompts
 on('auth', async ({ question, moduleName, toolName, approve }) => {
@@ -13,38 +44,6 @@ on('auth', async ({ question, moduleName, toolName, approve }) => {
 // Listen for action logs
 on('action', ({ moduleName, toolName, result }) => {
   console.log(`[Action] ${moduleName}.${toolName}:`, result);
-});
-
-// Register tools in the Greet module
-modules.Greet.tool({
-  name: 'hello',
-  description: 'Say hello',
-  parameters: z.object({ name: z.string(), title: z.string().optional() }),
-  auth: (args) => args.name ? true : 'Name is required',
-  action: (args) => `Greeted ${args.title ? args.title + ' ' : ''}${args.name}`,
-  func: (args) => `Hello, ${args.title ? args.title + ' ' : ''}${args.name}!`,
-});
-
-modules.Greet.tool({
-  name: 'echo',
-  parameters: z.any(),
-  func: (args) => args,
-});
-
-// Register tools in the Math module
-modules.Math.tool({
-  name: 'add',
-  description: 'Add two numbers',
-  parameters: z.object({ a: z.number(), b: z.number() }),
-  output: z.number(),
-  action: (args) => `${args.a} + ${args.b} = ${args.a + args.b}`,
-  func: (args) => args.a + args.b,
-});
-
-modules.Math.tool({
-  name: 'multiply',
-  parameters: z.object({ a: z.number(), b: z.number() }),
-  func: (args) => args.a * args.b,
 });
 
 // Test invoking tools across modules
@@ -79,7 +78,7 @@ try {
 }
 
 console.log('=== Auth rejection ===');
-modules.Greet.tool({
+greetMod.tool({
   name: 'blocked',
   parameters: z.any(),
   auth: () => false,
