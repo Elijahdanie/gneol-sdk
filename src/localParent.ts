@@ -1,23 +1,6 @@
 import { Module } from './tool.js';
 import { EventEmitter } from 'events';
 
-type AuthPayload = {
-  pId: string;
-  question: string;
-  toolName: string;
-  moduleName: string;
-  args: any;
-  id?: string;
-};
-
-type ActionPayload = {
-  toolName: string;
-  moduleName: string;
-  args: any;
-  result: any;
-  id?: string;
-};
-
 /**
  * A local (in-process) runtime that serves multiple pre‑created Modules.
  *
@@ -61,7 +44,10 @@ export function serverLocalModules(modules: Module[]) {
   /**
    * Invoke a tool by module name and tool name.
    */
-  async function invoke(moduleName: string, toolName: string, args: any, id?: string): Promise<any> {
+  async function invoke(id: string, method: string, args: any): Promise<any> {
+    const parts = method.split('.');
+    const moduleName = parts[0];
+    const toolName = parts.slice(1).join('.');
     const module = registry[moduleName];
     if (!module) throw new Error(`Module "${moduleName}" not found`);
 
@@ -81,12 +67,11 @@ export function serverLocalModules(modules: Module[]) {
           pendingAuth.set(pId, { resolve, reject, toolName, moduleName });
           emitter.emit('auth', {
             pId,
-            question: permission as string,
-            toolName,
-            moduleName,
-            args,
             id,
-          } as AuthPayload);
+            question: permission as string,
+            method: toolName,
+            module: moduleName,
+          });
         });
       }
     }
@@ -98,13 +83,7 @@ export function serverLocalModules(modules: Module[]) {
     if (m.action) {
       try {
         const actionResult = await m.action(args, id);
-        emitter.emit('action', {
-          toolName,
-          moduleName,
-          args,
-          result: actionResult ?? result,
-          id,
-        } as ActionPayload);
+        emitter.emit('action', { id, action: actionResult ?? result });
       } catch {
         // action failures are non-fatal
       }

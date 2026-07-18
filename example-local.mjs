@@ -42,37 +42,37 @@ on('auth', ({ pId, question, moduleName, toolName }) => {
 });
 
 // Listen for action logs
-on('action', ({ moduleName, toolName, result }) => {
-  console.log(`[Action] ${moduleName}.${toolName}:`, result);
+on('action', ({ id, action }) => {
+  console.log(`[Action] id=${id}:`, action);
 });
 
 // Test invoking tools across modules
 console.log('=== Invoke Greet.hello ===');
-const r1 = await invoke('Greet', 'hello', { name: 'Alice', title: 'Dr.' });
+const r1 = await invoke('test-1', 'Greet.hello', { name: 'Alice', title: 'Dr.' });
 console.log('Result:', r1);
 
 console.log('=== Invoke Math.add ===');
-const r2 = await invoke('Math', 'add', { a: 40, b: 2 });
+const r2 = await invoke('test-2', 'Math.add', { a: 40, b: 2 });
 console.log('Result:', r2);
 
 console.log('=== Invoke Math.multiply ===');
-const r3 = await invoke('Math', 'multiply', { a: 6, b: 7 });
+const r3 = await invoke('test-3', 'Math.multiply', { a: 6, b: 7 });
 console.log('Result:', r3);
 
 console.log('=== Invoke Greet.echo ===');
-const r4 = await invoke('Greet', 'echo', { test: 123 });
+const r4 = await invoke('test-4', 'Greet.echo', { test: 123 });
 console.log('Result:', r4);
 
 console.log('=== Error: missing module ===');
 try {
-  await invoke('Unknown', 'foo', {});
+  await invoke('test-5', 'Unknown.foo', {});
 } catch (e) {
   console.log('Caught:', e.message);
 }
 
 console.log('=== Error: missing tool ===');
 try {
-  await invoke('Math', 'nonexistent', {});
+  await invoke('test', 'Math.nonexistent', {});
 } catch (e) {
   console.log('Caught:', e.message);
 }
@@ -87,12 +87,12 @@ rejectMod.tool({
   func: () => 'runs on approval',
 });
 const { invoke: invokeRej, on: onRej, approve: approveRej } = serverLocalModules([rejectMod]);
-onRej('auth', ({ pId, question }) => {
-  console.log(`[Auth] Demo: ${question}`);
+onRej('auth', ({ pId, question, module, method }) => {
+  console.log(`[Auth] ${module}.${method}: ${question}`);
   approveRej(pId, false, 'User declined');
 });
 try {
-  await invokeRej('RejectDemo', 'needsApproval', {});
+  await invokeRej('reject-1', 'RejectDemo.needsApproval', {});
 } catch (e) {
   console.log('Caught:', e.message);
 }
@@ -105,7 +105,7 @@ greetMod.tool({
   func: () => 'should not run',
 });
 try {
-  await invoke('Greet', 'blocked', {});
+  await invoke('test-6', 'Greet.blocked', {});
 } catch (e) {
   console.log('Caught:', e.message);
 }
