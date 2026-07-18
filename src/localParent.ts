@@ -29,7 +29,17 @@ export function serverLocalModules(modules: Module[]) {
   const emitter = new EventEmitter();
   const registry: Record<string, Module> = {};
   const pendingAuth = new Map<string, { resolve: () => void; reject: (err: Error) => void; toolName: string; moduleName: string }>();
-  let pIdCounter = 0;
+
+const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+function generateRandomString(length: number): string {
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+
 
   for (const module of modules) {
     const name = (module as any).name;
@@ -45,34 +55,38 @@ export function serverLocalModules(modules: Module[]) {
    * Invoke a tool by module name and tool name.
    */
   async function invoke(id: string, method: string, args: any): Promise<any> {
-    const parts = method.split('.');
-    const moduleName = parts[0];
-    const toolName = parts.slice(1).join('.');
+    const [moduleName, toolName] = method.split('.');
     const module = registry[moduleName];
     if (!module) throw new Error(`Module "${moduleName}" not found`);
 
-    const key = `tool.${moduleName}.${toolName}`;
+    const key = `${moduleName}.${toolName}`;
     const m = (module as any).methods?.[key];
     if (!m) throw new Error(`Tool "${toolName}" not found in module "${moduleName}"`);
 
-    // ---- Auth phase ----
+    // ---- Auth phase (matching tool.ts handleAuthCb) ----
     if (m.auth) {
       const permission = await m.auth(args, id);
       const permType = typeof permission;
-      if (permType === 'boolean') {
-        if (permission === false) throw new Error('Permission denied');
-      } else if (permType === 'string') {
-        const pId = `p_${++pIdCounter}`;
+
+      // string or true → emit auth prompt, wait for approval
+      if (permType === 'string' || (permType === 'boolean' && permission === true)) {
+        const pId = generateRandomString(16);
+        const question = permType === 'string'
+          ? permission as string
+          : `Agent is seeking permission to execute - ${toolName}({${JSON.stringify(args, null, 2)}})`;
+
         await new Promise<void>((resolve, reject) => {
           pendingAuth.set(pId, { resolve, reject, toolName, moduleName });
           emitter.emit('auth', {
-            pId,
             id,
-            question: permission as string,
-            method: toolName,
-            module: moduleName,
+            type: 'auth',
+            permission: { question, pId },
           });
         });
+
+        // false → immediate rejection
+      } else if (permType === 'boolean' && permission === false) {
+        throw new Error('Permission denied');
       }
     }
 
@@ -83,7 +97,7 @@ export function serverLocalModules(modules: Module[]) {
     if (m.action) {
       try {
         const actionResult = await m.action(args, id);
-        emitter.emit('action', { id, action: actionResult ?? result });
+        emitter.emit('action', { id, type: 'action', action: actionResult ?? result });
       } catch {
         // action failures are non-fatal
       }

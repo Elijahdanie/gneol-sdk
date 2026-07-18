@@ -36,17 +36,15 @@ mathMod.tool({
 const { invoke, on, approve } = serverLocalModules([greetMod, mathMod]);
 
 // Listen for auth prompts — respond via approve(pId, state, message?)
-on('auth', ({ pId, question, moduleName, toolName }) => {
-  console.log(`[Auth] ${moduleName}.${toolName}: ${question}`);
-  approve(pId, true); // auto-approve for demo
+on('auth', ({ permission: { pId, question } }) => {
+  console.log(`[Auth] ${question}`);
+  approve(pId, true);
 });
 
 // Listen for action logs
 on('action', ({ id, action }) => {
   console.log(`[Action] id=${id}:`, action);
 });
-
-// Test invoking tools across modules
 console.log('=== Invoke Greet.hello ===');
 const r1 = await invoke('test-1', 'Greet.hello', { name: 'Alice', title: 'Dr.' });
 console.log('Result:', r1);
@@ -87,8 +85,8 @@ rejectMod.tool({
   func: () => 'runs on approval',
 });
 const { invoke: invokeRej, on: onRej, approve: approveRej } = serverLocalModules([rejectMod]);
-onRej('auth', ({ pId, question, module, method }) => {
-  console.log(`[Auth] ${module}.${method}: ${question}`);
+onRej('auth', ({ permission: { pId, question } }) => {
+  console.log(`[Auth] ${question}`);
   approveRej(pId, false, 'User declined');
 });
 try {

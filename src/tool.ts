@@ -38,7 +38,7 @@ export class Module {
     }
 
     tool = (definition: toolDefinition) => {
-        const key = `tool.${this.name}.${definition.name}`;
+        const key = `${this.name}.${definition.name}`;
         this.methods[key] = definition;
     }
 
@@ -128,7 +128,7 @@ export class Module {
         const definitions = Object.keys(this.methods).map(key => {
             const m = this.methods[key];
             return {
-                name: `tool.${this.name}.${m.name}`,
+                name: `${this.name}.${m.name}`,
                 description: m.description,
                 input_schema: m.parameters ? zodToTs(m.parameters) : undefined,
                 output_schema: m.output ? zodToTs(m.output) : undefined,
