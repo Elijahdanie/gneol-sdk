@@ -11,4 +11,6 @@ export { Triggers } from './resources/Programs/Triggers.js';
 export { Imports } from './resources/Programs/Imports.js';
 // ProgramManager removed — use Program, Models, Sentinels, etc. directly
 export { execAsync } from './utils/exec.js';
+export { createLocalRuntime } from './localParent.js';
+
 export * from './types/index.js';

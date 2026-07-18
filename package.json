@@ -1,6 +1,6 @@
 {
   "name": "gneol-sdk",
-  "version": "0.2.3",
+  "version": "0.2.7",
   "description": "SDK for building tools and programs for the Gneol AI platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -28,5 +28,8 @@
     "type": "git",
     "url": ""
   },
-  "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610"
+  "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610",
+  "dependencies": {
+    "zod": "^4.4.3"
+  }
 }

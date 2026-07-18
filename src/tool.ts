@@ -5,15 +5,17 @@
 
 
 import { parentPort as workerParentPort } from 'worker_threads';
+import z from "zod";
+import { zodToTs } from "./utils/zodToTs.js";
 
 export type toolDefinition = {
     name: string;
     description?: string;
-    parameters?: string;
-    output?: string;
-    auth?: (input: any) => boolean | string
-    action?: (input: any) => any
-    func: (input: any) => void
+    parameters?: z.ZodTypeAny;
+    output?: z.ZodTypeAny;
+    auth?: (input: any, id?: string) => Promise<boolean | string>
+    action?: (input: any, id?: string) => Promise<string>
+    func: (input: any, id?: string) => Promise<any>
 }
 
 export type invokeDefinition = { args: any, id: string, method: string }
@@ -47,12 +49,12 @@ export class Module {
         let log = `${method} (${argsLog})`;
         if (_method) {
             try {
-                let methodLog = _method.action ? await _method.action(args) : null;
+                let methodLog = _method.action ? await _method.action(args, id) : null;
                 this._parentPort?.postMessage({ id, type: 'action', action: methodLog ? methodLog : log });
             } catch (error) {
                 this._parentPort?.postMessage({ id, type: 'action', action: log });
             }
-            return await _method.func(args);
+            return await _method.func(args, id);
         } else {
             throw new Error('function does not exist')
         }
@@ -61,7 +63,7 @@ export class Module {
     private handleAuthCb = async (e: invokeDefinition): Promise<boolean> => {
         const _method = this.methods[e.method];
         if (_method && _method.auth) {
-            const permission = await _method.auth(e.args);
+            const permission = await _method.auth(e.args, e.id);
             const permType = typeof permission;
             if (permType === 'string' || permType === 'boolean' && permission === true) {
                 const cbKey = this.generateRandomString(16);
@@ -128,8 +130,8 @@ export class Module {
             return {
                 name: `tool.${this.name}.${m.name}`,
                 description: m.description,
-                input_schema: m.parameters,
-                output_schema: m.output
+                input_schema: m.parameters ? zodToTs(m.parameters) : undefined,
+                output_schema: m.output ? zodToTs(m.output) : undefined,
             }
         });
 
