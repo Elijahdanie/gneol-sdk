@@ -12,5 +12,7 @@ export { Imports } from './resources/Programs/Imports.js';
 // ProgramManager removed — use Program, Models, Sentinels, etc. directly
 export { execAsync } from './utils/exec.js';
 export { serverLocalModules } from './localParent.js';
+export { z } from 'zod';
+
 
 export * from './types/index.js';
