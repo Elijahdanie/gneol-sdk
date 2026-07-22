@@ -65,7 +65,7 @@ export class Module {
         if (_method && _method.auth) {
             const permission = await _method.auth(e.args, e.id);
             const permType = typeof permission;
-            if (permType === 'string' || permType === 'boolean' && permission === true) {
+            if (permType === 'string') {
                 const cbKey = `${e.method}|${this.generateRandomString(16)}`;
                 this.cbHandler[cbKey] = async () => {
                     await this._invoke(e);
