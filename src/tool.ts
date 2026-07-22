@@ -66,7 +66,7 @@ export class Module {
             const permission = await _method.auth(e.args, e.id);
             const permType = typeof permission;
             if (permType === 'string' || permType === 'boolean' && permission === true) {
-                const cbKey = this.generateRandomString(16);
+                const cbKey = `${e.method}|${this.generateRandomString(16)}`;
                 this.cbHandler[cbKey] = async () => {
                     await this._invoke(e);
                 }
@@ -74,7 +74,7 @@ export class Module {
                 this._parentPort?.postMessage({
                     id: e.id, type: 'auth', permission: {
                         question,
-                        pId: `${e.method}|${cbKey}`
+                        pId: cbKey
                     }
                 });
                 return true;

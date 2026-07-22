@@ -70,7 +70,7 @@ function generateRandomString(length: number): string {
 
       // string or true → emit auth prompt, wait for approval
       if (permType === 'string' || (permType === 'boolean' && permission === true)) {
-        const pId = generateRandomString(16);
+        const pId = `${method}|${generateRandomString(16)}`;
         const question = permType === 'string'
           ? permission as string
           : `Agent is seeking permission to execute - ${toolName}({${JSON.stringify(args, null, 2)}})`;
@@ -80,7 +80,7 @@ function generateRandomString(length: number): string {
           emitter.emit('auth', {
             id,
             type: 'auth',
-            permission: { question, pId: `${method}|${pId}` },
+            permission: { question, pId },
           });
         });
 
