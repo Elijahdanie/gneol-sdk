@@ -23,13 +23,15 @@ export type invokeDefinition = { args: any, id: string, method: string }
 
 export class Module {
 
+    private prefix: string;
     private name!: string;
     private methods!: Record<string, toolDefinition>
     private cbHandler: Record<string, (state: boolean) => void> = {}
     private _parentPort = workerParentPort;
 
-    constructor(name: string) {
+    constructor(name: string, prefix?: string) {
         this.name = name;
+        this.prefix = prefix as any;
         this.methods = {};
     }
 
@@ -38,7 +40,7 @@ export class Module {
     }
 
     tool = (definition: toolDefinition) => {
-        const key = `${this.name}.${definition.name}`;
+        const key = `${this.prefix ? this.prefix + '.' : ''}${this.name}.${definition.name}`;
         this.methods[key] = definition;
     }
 
@@ -66,7 +68,7 @@ export class Module {
             const permission = await _method.auth(e.args, e.id);
             const permType = typeof permission;
             if (permType === 'string') {
-                const cbKey = `${e.method}|${this.generateRandomString(16)}`;
+                const cbKey = `${this.generateRandomString(16)}`;
                 this.cbHandler[cbKey] = async () => {
                     await this._invoke(e);
                 }
@@ -74,7 +76,8 @@ export class Module {
                 this._parentPort?.postMessage({
                     id: e.id, type: 'auth', permission: {
                         question,
-                        pId: cbKey
+                        pId: cbKey,
+                        method: e.method
                     }
                 });
                 return true;
@@ -128,7 +131,7 @@ export class Module {
         const definitions = Object.keys(this.methods).map(key => {
             const m = this.methods[key];
             return {
-                name: `${this.name}.${m.name}`,
+                name: `${this.prefix ? this.prefix + '.' : ''}${this.name}.${m.name}`,
                 description: m.description,
                 input_schema: m.parameters ? zodToTs(m.parameters) : undefined,
                 output_schema: m.output ? zodToTs(m.output) : undefined,
