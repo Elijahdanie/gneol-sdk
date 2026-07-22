@@ -74,7 +74,7 @@ export class Module {
                 this._parentPort?.postMessage({
                     id: e.id, type: 'auth', permission: {
                         question,
-                        pId: cbKey
+                        pId: `${e.method}|${cbKey}`
                     }
                 });
                 return true;

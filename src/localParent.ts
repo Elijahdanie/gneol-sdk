@@ -80,7 +80,7 @@ function generateRandomString(length: number): string {
           emitter.emit('auth', {
             id,
             type: 'auth',
-            permission: { question, pId },
+            permission: { question, pId: `${method}|${pId}` },
           });
         });
 
