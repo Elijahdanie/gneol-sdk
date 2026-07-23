@@ -1,6 +1,7 @@
+import { GneolEventEmitter } from './event.js';
+import { SSEClient } from './sse-client.js'
 
-
-export type callbackType = (method: string, params?: any) => Promise<any>;
+export type callbackType = (method: string, params?: any, retries?: number) => Promise<any>;
 export type mediaCallbackType = (method: string, params?: any, file?: any) => Promise<any>;
 
 export type rpcResponseType<T = any> = {
@@ -11,38 +12,76 @@ export type rpcResponseType<T = any> = {
 
 
 
-
 export class RPCClient {
     // keep static aliases for backward compatibility with existing calls
     static token_cb: () => Promise<string>;
     static url = 'http://localhost:3000/rpc';
     static _scid: string;
+    static socket: SSEClient;
+    private static gio: GneolEventEmitter;
 
-    constructor(url: string, token_cb: () => Promise<string>) {
+    constructor(url: string, token_cb: () => Promise<string>,  socket_cb: (socket: SSEClient) => Promise<any>, _scid: string, gio: GneolEventEmitter) {
         RPCClient.token_cb = token_cb;
         RPCClient.url = url;
-        RPCClient._scid = '';
+        RPCClient._scid = _scid;
+        RPCClient.gio = gio;
+        if (socket_cb) this.connectSocket(url, socket_cb);
     }
 
-    static apiCallback: callbackType = async (method: string, params?: any) => {
+    static apiCallback: callbackType = async (method: string, params: any, retries: number = 0) => {
         try {
+
             if (!RPCClient.token_cb) throw new Error('RPCClient.token_cb is not set');
             const token = await RPCClient.token_cb();
+
             const response = await fetch(`${RPCClient.url}/rpc`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}:${RPCClient._scid}`,
+                    Authorization: `Bearer ${token}:${await this._scid}`,
                 },
                 body: JSON.stringify({ method, params })
             });
+
             if (!response.ok) {
-                throw new Error(`API error: ${response.status} ${response.statusText}`);
+                // console.log(`API error: ${response.status} ${response.statusText}`);
+                if (response.status >= 500) {
+                    throw new Error(`${response.statusText}`);
+                }
+
+                console.log(`API error: ${response.status} ${response.statusText}`);
+
+                return {
+                    status: 'network',
+                    data: `${response.statusText} ${response.status}`
+                }
+            }
+            if (retries > 0) {
+                this.gio.emit('network', {
+                    id: 'network',
+                    payload: {
+                        type: 'api',
+                        status: 'connected',
+                        message: ``
+                    }
+                });
             }
             return await response.json();
         } catch (error) {
-            console.error("Error calling API:", error);
-            throw error;
+            retries += 1;
+            this.gio.emit('network', {
+                id: 'network',
+                payload: {
+                    type: 'api',
+                    status: 'connecting',
+                    message: `${error.message}, retrying... ${retries}/20`
+                }
+            });
+            if (retries >= 20) {
+                retries = 1;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            return await RPCClient.apiCallback(method, params, retries);
         }
     }
 
@@ -69,6 +108,16 @@ export class RPCClient {
         } catch (error) {
             console.error("Error calling Media API:", error);
             throw error;
+        }
+    }
+
+    async connectSocket(url: string, socket_cb: (socket: SSEClient) => Promise<any>) {
+        try {
+            const socket = new SSEClient()
+            await socket.connect(url, await RPCClient._scid, RPCClient.token_cb, socket_cb);
+            RPCClient.socket = socket;
+        } catch (error: any) {
+            console.error('Error initializing socket:', error.message);
         }
     }
 

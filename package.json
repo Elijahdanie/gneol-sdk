@@ -1,6 +1,6 @@
 {
   "name": "gneol-sdk",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "SDK for building tools and programs for the Gneol AI platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
