@@ -121,43 +121,69 @@ export class RPCClient {
         }
     }
 
-
-    GneolCLI = {
+GneolServer = {
         /**
-         * get convsersation history
+         * list available template resources
          *
-         * @param {id: any, message: any}
+         * @param {}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async message(id: any, message: any): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolCLI.message', [id, message]);
+        async listResources(): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.listResources');
         },
         /**
-         * get chat history
+         * list resources
          *
-         * @param {id: string, limit: number, page: number}
-         * @returns {Promise<rpcResponseType<{ role: string; content: string }[]>>}
-         */
-        async history(id: string, limit: number, page: number): Promise<rpcResponseType<{ role: string; content: string }[]>> {
-            return await RPCClient.apiCallback('GneolCLI.history', [id, limit, page]);
-        },
-        /**
-         * Trigger the ai to act based on a trigger message
-         *
-         * @param {id: any, message: any}
+         * @param {resource: string, page: number, limit: number, id: string}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async trigger(id: any, message: any): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolCLI.trigger', [id, message]);
+        async list(resource: string, page: number, limit: number, id: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.list', [resource, page, limit, id]);
         },
         /**
-         * approve permission request
+         * get chat history for a soul with pagination
          *
-         * @param {id: any, state: any, message: any}
+         * @param {id: string, page: number, limit: number}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async approveFunction(id: string, state: boolean, message: string): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolCLI.approveFunction', [id, state, message]);
+        async history(id: string, page: number, limit: number): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.history', [id, page, limit]);
+        },
+        /**
+         * trigger an agent with a message (for schedules/automations)
+         *
+         * @param {id: string, message: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async trigger(id: string, message: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.trigger', [id, message]);
+        },
+        /**
+         * deploy a .gneol program file
+         *
+         * @param {programPath: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async deploy(programPath: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.deploy', [programPath]);
+        },
+        /**
+         * approve permission
+         *
+         * @param {pId: any, state: any, message: any}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async approveFunction(pId: any, state: any, message: any): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.approveFunction', [pId, state, message]);
+        },
+        /**
+         * chat an agent
+         *
+         * @param {id: string, message: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async chat(id: string, message: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.chat', [id, message]);
         },
     }
 

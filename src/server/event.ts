@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { RPCClient } from './core.js';
 import { execAsync } from '../utils/exec.js';
+import { SSEClient } from './sse-client.js';
+import { randomUUID } from 'node:crypto';
 
 export type GneolEvents =
     | 'message'
@@ -30,9 +32,25 @@ export class GneolEventEmitter {
     private _emitter = new EventEmitter()
     private core: RPCClient;
     private id: string = '';
-      
-    constructor(url: string){
-        this.core = new RPCClient(url, async ()=> '')
+    _scid: string;
+    constructor(url: string) {
+        this._scid = randomUUID();
+        this.core = new RPCClient(url, async () => '', this.socket, this._scid, this);
+    }
+
+    socket = async (socket: SSEClient) => {
+        socket.off("message", this.handleSocket);
+        socket.on("message", this.handleSocket)
+    }
+
+    handleSocket = async (data) => {
+        const id = data.id;
+        const event = data.event;
+
+        this.emit(event, {
+            id,
+            payload: data.data
+        });
     }
 
     on(event: GneolEvents, cb: (...args: any[]) => void): this {
@@ -45,7 +63,7 @@ export class GneolEventEmitter {
         return this;
     }
 
-    setAgent(id: string){
+    setAgent(id: string) {
         this.id = id;
     }
 
@@ -58,20 +76,20 @@ export class GneolEventEmitter {
         return this;
     }
 
-    async chat(message: string){
-        return await this.core.GneolCLI.message(this.id, message);
+    async chat(message: string) {
+        return await this.core.GneolServer.chat(this.id, message);
     }
 
-    async history(page: number, limit: number){
-        return await this.core.GneolCLI.history(this.id, limit, page);
+    async history(page: number, limit: number) {
+        return await this.core.GneolServer.history(this.id, limit, page);
     }
 
-    async trigger(message: string){
-        return await this.core.GneolCLI.trigger(this.id, message)
+    async trigger(message: string) {
+        return await this.core.GneolServer.trigger(this.id, message)
     }
 
-    async approveFunction(pId: string, state: boolean, message: string){
-        return await this.core.GneolCLI.approveFunction(pId, state, message);
+    async approveFunction(pId: string, state: boolean, message: string) {
+        return await this.core.GneolServer.approveFunction(pId, state, message);
     }
 
     /** Expose the underlying EventEmitter for advanced usage */
