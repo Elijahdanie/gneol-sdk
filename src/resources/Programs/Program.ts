@@ -67,7 +67,7 @@ export class Program {
     }
     const tmpPath = path.join(path.dirname(filePath), `${path.basename(filePath)}_.json`);
     try {
-      execSync(`gneol-cli convert -f "${filePath}" -t json -o "${tmpPath}"`, { stdio: 'pipe' });
+      execSync(`gneol convert -f "${filePath}" -t json -o "${tmpPath}"`, { stdio: 'pipe' });
       const content = readFileSync(tmpPath, 'utf-8');
       return JSON.parse(content) as IState;
     } catch (err: any) {
@@ -85,7 +85,7 @@ export class Program {
     const tmpPath = path.join(path.dirname(this.filePath), tmpExt);
     await writeFile(tmpPath, jsonState, 'utf-8');
     try {
-      await execAsync(`gneol-cli convert -f "${tmpPath}" -t gneol -o "${this.filePath}"`);
+      await execAsync(`gneol convert -f "${tmpPath}" -t gneol -o "${this.filePath}"`);
     } catch (err: any) {
       throw new Error(`Save failed for "${this.filePath}": ${err?.message || err}`);
     } finally {
@@ -100,8 +100,8 @@ export class Program {
     const tmpPath = path.join(path.dirname(outPath), tmpExt);
     await writeFile(tmpPath, jsonState, 'utf-8');
     try {
-      await execAsync(`gneol-cli convert -f "${tmpPath}" -t gneol -o "${outPath}"`);
-      await execAsync(`gneol-cli deploy -f "${outPath}"`);
+      await execAsync(`gneol convert -f "${tmpPath}" -t gneol -o "${outPath}"`);
+      await execAsync(`gneol deploy -f "${outPath}"`);
     } catch (err: any) {
       throw new Error(`Deploy failed for "${outPath}": ${err?.message || err}`);
     } finally {

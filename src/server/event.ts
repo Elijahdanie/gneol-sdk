@@ -1,8 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { RPCClient } from './core.js';
-import { execAsync } from '../utils/exec.js';
 import { SSEClient } from './sse-client.js';
-import { randomUUID } from 'node:crypto';
 
 export type GneolEvents =
     | 'message'
@@ -33,8 +31,8 @@ export class GneolEventEmitter {
     private core: RPCClient;
     private id: string = '';
     _scid: string;
-    constructor(url: string) {
-        this._scid = randomUUID();
+    constructor(url: string, _scid: string) {
+        this._scid = _scid;
         this.core = new RPCClient(url, async () => '', this.socket, this._scid, this);
     }
 

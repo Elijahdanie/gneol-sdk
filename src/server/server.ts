@@ -13,6 +13,7 @@ import {
 } from './handlers/index.js';
 import type { HandlerContext } from './handlers/types.js';
 import { RPCClient } from './core.js';
+import { _scid } from './scid.js';
 
 /**
  * Checks whether a Module exposes a tool with the given method key
@@ -39,8 +40,8 @@ export class Server {
   private streams = new Map<string, http.ServerResponse>();
   private server: http.Server | null = null;
 
-  constructor(url?: string){
-    this.events = new GneolEventEmitter(url as any);
+  constructor(url?: string, scid?: string){
+    this.events = new GneolEventEmitter(url as any, scid ? scid : _scid());
   }
 
   async serve(port: number, modules: Module[]): Promise<GneolEventEmitter> {
