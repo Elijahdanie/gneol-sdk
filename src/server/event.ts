@@ -74,8 +74,8 @@ export class GneolEventEmitter {
         return this;
     }
 
-    async chat(message: string) {
-        return await this.core.GneolServer.chat(this.id, message);
+    async chat(message: string, urls: string[]) {
+        return await this.core.GneolServer.chat(this.id, message, urls);
     }
 
     async history(page: number, limit: number) {

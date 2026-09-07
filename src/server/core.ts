@@ -121,7 +121,7 @@ export class RPCClient {
         }
     }
 
-GneolServer = {
+    GneolServer = {
         /**
          * list available template resources
          *
@@ -141,13 +141,13 @@ GneolServer = {
             return await RPCClient.apiCallback('GneolServer.list', [resource, page, limit, id]);
         },
         /**
-         * get chat history for a soul with pagination
+         * get chat history
          *
-         * @param {id: string, page: number, limit: number}
-         * @returns {Promise<rpcResponseType<any>>}
+         * @param {id: string, limit: number, page: number}
+         * @returns {Promise<rpcResponseType<{ role: string; content: string }[]>>}
          */
-        async history(id: string, page: number, limit: number): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolServer.history', [id, page, limit]);
+        async history(id: string, limit: number, page: number): Promise<rpcResponseType<{ role: string; content: string }[]>> {
+            return await RPCClient.apiCallback('GneolServer.history', [id, limit, page]);
         },
         /**
          * trigger an agent with a message (for schedules/automations)
@@ -159,32 +159,84 @@ GneolServer = {
             return await RPCClient.apiCallback('GneolServer.trigger', [id, message]);
         },
         /**
-         * deploy a .gneol program file
+         * store a secret (API key or token)
          *
-         * @param {programPath: string}
+         * @param {key: string, value: string}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async deploy(programPath: string): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolServer.deploy', [programPath]);
+        async storeSecret(key: string, value: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.storeSecret', [key, value]);
+        },
+        /**
+         * retrieve a secret (returns masked confirmation, not the actual value)
+         *
+         * @param {key: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async getSecret(key: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.getSecret', [key]);
+        },
+        /**
+         * remove a secret
+         *
+         * @param {key: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async removeSecret(key: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.removeSecret', [key]);
+        },
+        /**
+         * list all stored secret keys
+         *
+         * @param {}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async listSecrets(): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.listSecrets');
+        },
+        /**
+         * deploy a .gneol program file
+         *
+         * @param {programPath: string, watch: boolean}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async deploy(programPath: string, watch: boolean): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.deploy', [programPath, watch]);
         },
         /**
          * approve permission
          *
-         * @param {pId: any, state: any, message: any}
+         * @param {pId: string, state: boolean, message: string}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async approveFunction(pId: any, state: any, message: any): Promise<rpcResponseType<any>> {
+        async approveFunction(pId: string, state: boolean, message: string): Promise<rpcResponseType<any>> {
             return await RPCClient.apiCallback('GneolServer.approveFunction', [pId, state, message]);
+        },
+        /**
+         * set workspace for agent
+         *
+         * @param {id: string, workSpace: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async setWorkspace(id: string, workSpace: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.setWorkspace', [id, workSpace]);
+        },
+        /**
+         * @param {command: string, options: Partial<{ key: string }> }
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async license(command: string, options: Partial<{ key: string }> ): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.license', [command, options]);
         },
         /**
          * chat an agent
          *
-         * @param {id: string, message: string}
+         * @param {id: string, message: string, image_urls: any[]}
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async chat(id: string, message: string): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolServer.chat', [id, message]);
-        },
+        async chat(id: string, message: string, image_urls: any[]): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.chat', [id, message, image_urls]);
+        }
     }
 
 }
