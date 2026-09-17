@@ -20,7 +20,7 @@ export class RPCClient {
     static socket: SSEClient;
     private static gio: GneolEventEmitter;
 
-    constructor(url: string, token_cb: () => Promise<string>,  socket_cb: (socket: SSEClient) => Promise<any>, _scid: string, gio: GneolEventEmitter) {
+    constructor(url: string, token_cb: () => Promise<string>, socket_cb: (socket: SSEClient) => Promise<any>, _scid: string, gio: GneolEventEmitter) {
         RPCClient.token_cb = token_cb;
         RPCClient.url = url;
         RPCClient._scid = _scid;
@@ -225,7 +225,7 @@ export class RPCClient {
          * @param {command: string, options: Partial<{ key: string }> }
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async license(command: string, options: Partial<{ key: string }> ): Promise<rpcResponseType<any>> {
+        async license(command: string, options: Partial<{ key: string }>): Promise<rpcResponseType<any>> {
             return await RPCClient.apiCallback('GneolServer.license', [command, options]);
         },
         /**
@@ -236,6 +236,15 @@ export class RPCClient {
          */
         async chat(id: string, message: string, image_urls: any[]): Promise<rpcResponseType<any>> {
             return await RPCClient.apiCallback('GneolServer.chat', [id, message, image_urls]);
+        },
+        /**
+         * submit a form selection to an agent
+         *
+         * @param {id: string, message: string, selection: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async submitForm(id: string, message: string, selection: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.submitForm', [id, message, selection]);
         }
     }
 

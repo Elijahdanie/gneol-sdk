@@ -90,6 +90,10 @@ export class GneolEventEmitter {
         return await this.core.GneolServer.approveFunction(pId, state, message);
     }
 
+    async submitFormSelection(id: string, message: string, selection: string) {
+        return await this.core.GneolServer.submitForm(id, message, selection);
+    }
+
     /** Expose the underlying EventEmitter for advanced usage */
     get internal(): EventEmitter {
         return this._emitter;

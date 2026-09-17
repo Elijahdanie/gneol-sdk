@@ -15,11 +15,11 @@ npm install gneol-sdk
 ## Prerequisites
 
 - **Node.js** v16 or later
-- **Gneol CLI** – required for `deploy()`. Install it from the [Gneol runtime documentation](https://gneol.ai/docs) or via:
+- **Gneol CLI** – required for `deploy()`. Gneol ships as a single self-contained binary (no npm package). Install it with:
   ```bash
-  npm install -g gneol-cli
+  curl -sSL https://raw.githubusercontent.com/Gneol/Gneol/main/install.sh | bash
   ```
-  The runtime handles execution of compiled `.gneol` programs — see its documentation for details.
+  The runtime handles execution of compiled `.gneol` programs — run `gneol --help` for details.
 
 ---
 
@@ -73,7 +73,7 @@ Without an orchestration framework, you’d need to build a custom state machine
 
 ## Example: Customer Support Triage System
 
-This example builds the system described above. It demonstrates **every major directive type**: header, models, sentinels, summarization, tools, MCP, triggers, and imports.
+This example builds the system described above. It demonstrates **every major directive type**: header, models, subagents, summarization, tools, MCP, triggers, and imports.
 
 ### 1. Initialize the SDK
 
@@ -152,9 +152,11 @@ await program.tools.create({
 });
 ```
 
-### 6. Define Sentinels (Specialized Agents)
+### 6. Define Subagents (Specialized Agents)
 
-Sentinels are autonomous agents each with their own model and specialty.
+Subagents are autonomous agents each with their own model and specialty. They compile to `subagent("Name")` directives.
+
+> **Naming note:** the TypeScript accessor is `program.sentinels` and the payload/routing field is `sentinel` — these are the legacy names retained in the SDK API. In the compiled `.gneol` output they always appear as `subagent()`.
 
 ```typescript
 await program.sentinels.create({
@@ -199,7 +201,7 @@ await program.triggers.create({
 // Event-driven trigger: new ticket arrives via webhook
 await program.triggers.create({
   eventName: 'new-ticket',
-  do: ['Classify ticket by category.', 'Route to appropriate sentinel.'],
+  do: ['Classify ticket by category.', 'Route to appropriate subagent.'],
   maxSize: 10,  // fire when 10 pending jobs accumulate
   delay: 5,     // debounce 5 seconds
 });
@@ -267,13 +269,13 @@ mcp("account-db")
 tool("ticket-lookup")
   .script("./tools/ticket-lookup.js")
   .description("Search and retrieve customer support tickets by ID or email.")
-sentinel("BillingBot")
+subagent("BillingBot")
   .model("billing-model")
   .description("Handles payment, refund, and invoice inquiries.")
-sentinel("TechBot")
+subagent("TechBot")
   .model("tech-model")
   .description("Diagnoses technical issues and escalates to senior engineers.")
-sentinel("EscalationManager")
+subagent("EscalationManager")
   .model("tech-model")
   .description("Monitors open tickets and escalates stalled ones.")
 summarization()
@@ -281,11 +283,11 @@ summarization()
   .prompt("Summarize all resolved tickets in the last 24 hours.")
 at("every:30min")
   .do("Run escalation check for tickets older than 4 hours.")
-  .sentinel("EscalationManager")
+  .subagent("EscalationManager")
   .max(48)
 on("new-ticket")
   .do("Classify ticket by category.")
-  .do("Route to appropriate sentinel.")
+  .do("Route to appropriate subagent.")
   .maxSize(10)
   .delay(5)
 at("9am")
@@ -302,7 +304,7 @@ import('shared/notification-templates.gneol')
 |-----------|--------------|-------------|
 | **Header** | `program.header` | `.set()`, `.get()`, `.clear()` |
 | **Model** | `program.models` | `.create()`, `.list()`, `.update()`, `.delete()` |
-| **Sentinel** | `program.sentinels` | `.create()`, `.list()`, `.update()`, `.delete()` |
+| **Subagent** | `program.sentinels` *(legacy accessor name)* | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **Summarization** | `program.summarizations` | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **Tool** | `program.tools` | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **MCP** | `program.mcp` | `.create()`, `.list()`, `.update()`, `.delete()` |
