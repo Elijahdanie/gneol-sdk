@@ -37,7 +37,7 @@ export interface IModelDirective {
   rateLimit?: number
 }
 
-export interface ISentinelDirective {
+export interface ISubagentDirective {
   name?: string
   model?: string
   id?: string
@@ -69,7 +69,7 @@ export interface IAtDirective {
   max?: number
   maxSize?: number
   delay?: number
-  sentinel?: string
+  subagent?: string
   modify?: boolean
 }
 
@@ -81,7 +81,7 @@ export interface IOnDirective {
   maxSize?: number
   delay?: number
   max?: number
-  sentinel?: string
+  subagent?: string
   modify?: boolean
 }
 

@@ -1,29 +1,29 @@
-import { IResource, IState, ISentinelDirective } from "../../types/index.js";
+import { IResource, IState, ISubagentDirective } from "../../types/index.js";
 
-export class Sentinels implements IResource<ISentinelDirective> {
+export class Subagents implements IResource<ISubagentDirective> {
   private state: IState;
 
   constructor(state: IState) {
     this.state = state;
   }
 
-  async get(id: string): Promise<ISentinelDirective | undefined> {
+  async get(id: string): Promise<ISubagentDirective | undefined> {
     const resource = this.state.resources[id];
-    if (resource?.type === 'sentinel') return resource.data as ISentinelDirective;
+    if (resource?.type === 'subagent') return resource.data as ISubagentDirective;
     return undefined;
   }
 
   async clear(): Promise<void> {
-    const keys = this.state.resourceIds.filter(id => this.state.resources[id]?.type === 'sentinel');
+    const keys = this.state.resourceIds.filter(id => this.state.resources[id]?.type === 'subagent');
     this.state.resourceIds = this.state.resourceIds.filter(id => !keys.includes(id));
     for (const key of keys) {
       delete this.state.resources[key];
     }
   }
 
-  async create(payload: ISentinelDirective): Promise<string> {
-    const id = this.nextId('sentinel');
-    this.state.resources[id] = { type: 'sentinel', data: payload };
+  async create(payload: ISubagentDirective): Promise<string> {
+    const id = this.nextId('subagent');
+    this.state.resources[id] = { type: 'subagent', data: payload };
     this.state.resourceIds.push(id);
     return id;
   }
@@ -40,10 +40,10 @@ export class Sentinels implements IResource<ISentinelDirective> {
     return `${prefix}_${max + 1}`;
   }
 
-  async list(): Promise<(ISentinelDirective & { resourceId: string })[]> {
+  async list(): Promise<(ISubagentDirective & { resourceId: string })[]> {
     return this.state.resourceIds
-      .filter(id => this.state.resources[id]?.type === 'sentinel')
-      .map(id => ({ ...(this.state.resources[id].data as ISentinelDirective), resourceId: id }));
+      .filter(id => this.state.resources[id]?.type === 'subagent')
+      .map(id => ({ ...(this.state.resources[id].data as ISubagentDirective), resourceId: id }));
   }
 
   async delete(id: string): Promise<void> {
@@ -51,7 +51,7 @@ export class Sentinels implements IResource<ISentinelDirective> {
     delete this.state.resources[id];
   }
 
-  async update(id: string, payload: Partial<ISentinelDirective>): Promise<void>{
+  async update(id: string, payload: Partial<ISubagentDirective>): Promise<void>{
     const existing = this.state.resources[id];
     if (existing) {
       existing.data = { ...existing.data, ...payload };

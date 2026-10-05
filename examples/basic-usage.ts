@@ -25,11 +25,11 @@ async function main() {
     maxTokens: 4000,
   });
 
-  // 4. Add a sentinel directive
-  await program.sentinels.create({
+  // 4. Add a subagent directive
+  await program.subagents.create({
     name: 'Marcus',
     model: 'eagle-eye',
-    id: 'ttc_sentinel_marcus_001',
+    id: 'ttc_subagent_marcus_001',
     description: 'Handles complex queries',
   });
 

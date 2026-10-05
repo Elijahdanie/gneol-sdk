@@ -35,7 +35,7 @@ async function main() {
   await sdk.program.create({ id: 'hello', name: 'Hello World' });
   const program = await sdk.program.fetch('hello');
   program.header.set({ name: 'Hello World', model: 'deepseek-v4-flash' });
-  await program.sentinels.create({
+  await program.subagents.create({
     name: 'HealthBot',
     model: 'deepseek-v4-flash',
     description: 'Runs periodic health checks.',
@@ -43,7 +43,7 @@ async function main() {
   await program.triggers.create({
     timeExpr: 'every:10min',
     do: ['Log health check.'],
-    sentinel: 'HealthBot',
+    subagent: 'HealthBot',
   });
   console.log(program.compile());
   await program.save();
@@ -156,22 +156,22 @@ await program.tools.create({
 
 Subagents are autonomous agents each with their own model and specialty. They compile to `subagent("Name")` directives.
 
-> **Naming note:** the TypeScript accessor is `program.sentinels` and the payload/routing field is `sentinel` — these are the legacy names retained in the SDK API. In the compiled `.gneol` output they always appear as `subagent()`.
+Each subagent gets its own model and specialty. Route a trigger to a specific subagent with the `subagent` field.
 
 ```typescript
-await program.sentinels.create({
+await program.subagents.create({
   name: 'BillingBot',
   model: 'billing-model',
   description: 'Handles payment, refund, and invoice inquiries.',
 });
 
-await program.sentinels.create({
+await program.subagents.create({
   name: 'TechBot',
   model: 'tech-model',
   description: 'Diagnoses technical issues and escalates to senior engineers.',
 });
 
-await program.sentinels.create({
+await program.subagents.create({
   name: 'EscalationManager',
   model: 'tech-model',
   description: 'Monitors open tickets and escalates stalled ones.',
@@ -194,7 +194,7 @@ await program.summarizations.create({
 await program.triggers.create({
   timeExpr: 'every:30min',
   do: ['Run escalation check for tickets older than 4 hours.'],
-  sentinel: 'EscalationManager',
+  subagent: 'EscalationManager',
   max: 48, // 48 runs × 30min interval = 24 hours of coverage
 });
 
@@ -304,7 +304,7 @@ import('shared/notification-templates.gneol')
 |-----------|--------------|-------------|
 | **Header** | `program.header` | `.set()`, `.get()`, `.clear()` |
 | **Model** | `program.models` | `.create()`, `.list()`, `.update()`, `.delete()` |
-| **Subagent** | `program.sentinels` *(legacy accessor name)* | `.create()`, `.list()`, `.update()`, `.delete()` |
+| **Subagent** | `program.subagents` | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **Summarization** | `program.summarizations` | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **Tool** | `program.tools` | `.create()`, `.list()`, `.update()`, `.delete()` |
 | **MCP** | `program.mcp` | `.create()`, `.list()`, `.update()`, `.delete()` |

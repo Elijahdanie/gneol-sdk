@@ -4,7 +4,7 @@ import { execSync } from 'child_process';
 import path from 'path';
 import { IState, IProgramDirective } from "../../types/index.js";
 import { Models } from './Models.js';
-import { Sentinels } from './Sentinels.js';
+import { Subagents } from './Subagents.js';
 import { Summarizations } from './Summarizations.js';
 import { Tools } from './Tools.js';
 import { Mcp } from './Mcp.js';
@@ -41,7 +41,7 @@ export class Program {
   state: IState;
   header: ProgramHeader;
   models: Models;
-  sentinels: Sentinels;
+  subagents: Subagents;
   summarizations: Summarizations;
   tools: Tools;
   mcp: Mcp;
@@ -53,7 +53,7 @@ export class Program {
     this.state = this.loadSync(filePath);
     this.header = new ProgramHeader(this.state);
     this.models = new Models(this.state);
-    this.sentinels = new Sentinels(this.state);
+    this.subagents = new Subagents(this.state);
     this.summarizations = new Summarizations(this.state);
     this.tools = new Tools(this.state);
     this.mcp = new Mcp(this.state);

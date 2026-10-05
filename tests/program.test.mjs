@@ -192,7 +192,7 @@ describe('Program resource API', () => {
     assert.ok(output.includes('.model("deepseek-v4-flash")'));
     assert.ok(output.includes('model("gpt4")'));
     assert.ok(output.includes('.provider("openrouter")'));
-    assert.ok(output.includes('sentinel("Marcus")'));
+    assert.ok(output.includes('subagent("Marcus")'));
     assert.ok(output.includes('at("every:10min")'));
     assert.ok(output.includes('.do("Log message")'));
     assert.ok(output.includes('import(\'reusable.gneol\')'));

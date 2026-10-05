@@ -14,7 +14,7 @@ model("eagle-eye")
     .temperature(0.2)
     .maxTokens(4000)
 
-sentinel("Marcus")
+subagent("Marcus")
     .model("eagle-eye")
     .description("Handles complex queries")
 
@@ -30,7 +30,7 @@ model("eagle-eye")
     .temperature(0.2)
     .maxTokens(4000)
 
-sentinel("Marcus")
+subagent("Marcus")
     .model("eagle-eye")
     .id("ttc_sentinel_marcus_001")
     .description("Handles complex queries")
