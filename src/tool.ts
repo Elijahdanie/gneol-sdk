@@ -15,10 +15,10 @@ export type toolDefinition = {
     output?: z.ZodTypeAny;
     auth?: (input: any, id?: string) => Promise<boolean | string>
     action?: (input: any, id?: string) => Promise<string>
-    func: (input: any, id?: string) => Promise<any>
+    func: (input: any, id?: string, apiKeys?: Record<string, string>) => Promise<any>
 }
 
-export type invokeDefinition = { args: any, id: string, method: string }
+export type invokeDefinition = { args: any, id: string, method: string, appKeys?: Record<string, string> }
 
 
 export class Module {
@@ -44,7 +44,7 @@ export class Module {
         this.methods[key] = definition;
     }
 
-    invoke = async (id: string, method: string, args: any) => {
+    invoke = async (id: string, method: string, args: any, apiKeys: Record<string, string> = {}) => {
         const _method = this.methods[method];
         // console.log(JSON.stringify(args));
         const argsLog = JSON.stringify(args, null, 2);
@@ -56,7 +56,7 @@ export class Module {
             } catch (error) {
                 this._parentPort?.postMessage({ id, type: 'action', action: log });
             }
-            return await _method.func(args, id);
+            return await _method.func(args, id, apiKeys);
         } else {
             throw new Error('function does not exist')
         }
@@ -101,7 +101,7 @@ export class Module {
     }
 
     _invoke = async (e: invokeDefinition) => {
-        const result = await this.invoke(e.id, e.method, e.args);
+        const result = await this.invoke(e.id, e.method, e.args, e.appKeys ?? {});
         this._parentPort?.postMessage({ id: e.id, type: 'invoke', data: result });
     }
 

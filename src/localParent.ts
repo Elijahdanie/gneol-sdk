@@ -54,7 +54,7 @@ function generateRandomString(length: number): string {
   /**
    * Invoke a tool by module name and tool name.
    */
-  async function invoke(id: string, method: string, args: any): Promise<any> {
+  async function invoke(id: string, method: string, args: any, appKeys: Record<string, string> = {}): Promise<any> {
     const [moduleName, toolName] = method.split('.');
     const module = registry[moduleName];
     if (!module) throw new Error(`Module "${moduleName}" not found`);
@@ -91,7 +91,7 @@ function generateRandomString(length: number): string {
     }
 
     // ---- Execute ----
-    const result = await m.func(args, id);
+    const result = await m.func(args, id, appKeys);
 
     // ---- Action log phase ----
     if (m.action) {

@@ -3,6 +3,11 @@ import crypto from 'node:crypto';
 import { Module } from '../../tool.js';
 import type { HandlerContext } from './types.js';
 
+/** True for non-null plain objects (not arrays). */
+function isPlainObject(v: unknown): v is Record<string, string> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 /**
  * POST /invoke/<ModuleName>.<ToolName>
  *
@@ -47,6 +52,23 @@ export function handleInvoke(req: http.IncomingMessage, res: http.ServerResponse
       return;
     }
 
+    // Secrets the host forwards to the tool. Accepted from the body's `appKeys`
+    // field or from the `x-gneol-app-keys` header (JSON). Stripped from `args`
+    // so it never pollutes the tool's input schema.
+    let appKeys: Record<string, string> = {};
+    if (isPlainObject(args) && isPlainObject(args.appKeys)) {
+      appKeys = args.appKeys;
+      delete args.appKeys;
+    } else {
+      const headerKeys = req.headers['x-gneol-app-keys'];
+      if (typeof headerKeys === 'string' && headerKeys.length) {
+        try {
+          const parsed = JSON.parse(headerKeys);
+          if (isPlainObject(parsed)) appKeys = parsed;
+        } catch { /* malformed header — ignore */ }
+      }
+    }
+
     const id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 18);
 
     res.writeHead(200, {
@@ -58,6 +80,6 @@ export function handleInvoke(req: http.IncomingMessage, res: http.ServerResponse
     ctx.streams.set(id, res);
 
     const emitter = ctx.portMap.get(mod)!;
-    emitter.emit('message', { id, type: 'invoke', method: methodKey, args });
+    emitter.emit('message', { id, type: 'invoke', method: methodKey, args, appKeys });
   });
 }

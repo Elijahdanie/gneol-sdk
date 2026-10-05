@@ -5,3 +5,6 @@ dist/
 .env
 PLAN.md
 debug.json
+.scratch
+.gneol
+files.json
