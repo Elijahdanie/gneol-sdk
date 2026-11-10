@@ -159,6 +159,15 @@ export class RPCClient {
             return await RPCClient.apiCallback('GneolServer.trigger', [id, message]);
         },
         /**
+         * Client event
+         *
+         * @param {data: Partial<{ id: string, event: string, payload: any }> }
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async clientEvent(data: Partial<{ id: string, event: string, payload: any }> ): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.clientEvent', [data]);
+        },
+        /**
          * store a secret (API key or token)
          *
          * @param {key: string, value: string}

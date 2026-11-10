@@ -8,6 +8,7 @@ export type GneolEvents =
     | 'action_log'
     | 'llm'
     | 'network'
+    | 'client'
 
 export type EventPayloadMap = {
     'message': string,
@@ -18,6 +19,10 @@ export type EventPayloadMap = {
         sub_state: string,
         type: 'state' | 'sub_state'
     };
+    'client': {
+        function: string;
+        arguments: any
+    }[];
     'network': { message: string, status: 'connecting' | 'connected' | 'disconnected', type: 'socket' | 'api' };
 };
 
@@ -84,6 +89,10 @@ export class GneolEventEmitter {
 
     async trigger(message: string) {
         return await this.core.GneolServer.trigger(this.id, message)
+    }
+
+    async clientEvent(data: any){
+        return await this.core.GneolServer.clientEvent(data)
     }
 
     async approveFunction(pId: string, state: boolean, message: string) {

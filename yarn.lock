@@ -9,6 +9,18 @@
   dependencies:
     undici-types "~6.21.0"
 
+eventsource-parser@^4.1.3:
+  version "4.1.3"
+  resolved "https://registry.npmjs.org/eventsource-parser/-/eventsource-parser-4.1.3.tgz"
+  integrity sha512-jZVIVilXZfAx6H20ZKKEj5dabbpD9ETmMj3uHsjMmgBzBHB6tsHrmdWB4mAiy3amtN6MOoVkfXRQu4wf1n88Rw==
+
+eventsource@^5.1.5:
+  version "5.1.5"
+  resolved "https://registry.npmjs.org/eventsource/-/eventsource-5.1.5.tgz"
+  integrity sha512-Z41ZPzy7CM1NgAKgrG6pzPdOSimaly20ZY3+6opMQw/VEso+xhPWX4asJT2WAX8zPyFitV3C1+WJMWSLKSlAWg==
+  dependencies:
+    eventsource-parser "^4.1.3"
+
 typescript@^5.0.0:
   version "5.9.3"
   resolved "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz"

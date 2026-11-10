@@ -1,9 +1,3 @@
-
-
-
-
-
-
 import { parentPort as workerParentPort } from 'worker_threads';
 import z from "zod";
 import { zodToTs } from "./utils/zodToTs.js";
