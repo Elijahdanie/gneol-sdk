@@ -29,9 +29,9 @@ export function handleInvoke(req: http.IncomingMessage, res: http.ServerResponse
     res.end(JSON.stringify({ error: 'Expected ModuleName.ToolName' }));
     return;
   }
-  const moduleName = fullToolName.slice(0, dotIndex);
-  const toolName = fullToolName.slice(dotIndex + 1);
-  const methodKey = `tool.${moduleName}.${toolName}`;
+
+  const [moduleName, toolName] = fullToolName.split('.')
+  const methodKey = `${moduleName}.${toolName}`;
 
   const mod = ctx.modules.find(m => m.methodDoc().name === moduleName);
   if (!mod || !ctx.moduleHasTool(mod, methodKey)) {

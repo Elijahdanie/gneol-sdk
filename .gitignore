@@ -8,3 +8,4 @@ debug.json
 .scratch
 .gneol
 files.json
+*.gneol

@@ -50,7 +50,11 @@ export class Module {
             } catch (error) {
                 this._parentPort?.postMessage({ id, type: 'action', action: log });
             }
-            return await _method.func(args, id, apiKeys);
+            try {
+                return await _method.func(args, id, apiKeys);
+            } catch (error) {
+                return error.message
+            }
         } else {
             throw new Error('function does not exist')
         }

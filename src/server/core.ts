@@ -123,6 +123,24 @@ export class RPCClient {
 
     GneolServer = {
         /**
+         * Clears the agent session history
+         *
+         * @param {id: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async clearSession(id: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.clearSession', [id]);
+        },
+        /**
+         * This registers a web client
+         *
+         * @param {id: string, animations: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async registerWebClient(id: string, animations: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.registerWebClient', [id, animations]);
+        },
+        /**
          * list available template resources
          *
          * @param {}
@@ -141,6 +159,33 @@ export class RPCClient {
             return await RPCClient.apiCallback('GneolServer.list', [resource, page, limit, id]);
         },
         /**
+         * prune hanging subagents and models not declared in a .gneol program
+         *
+         * @param {filePath: string, commit: boolean, ids: any[]}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async prune(filePath: string, commit: boolean, ids: any[]): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.prune', [filePath, commit, ids]);
+        },
+        /**
+         * stop a program runtime by its .gneol file path
+         *
+         * @param {filePath: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async stopProgram(filePath: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.stopProgram', [filePath]);
+        },
+        /**
+         * fire a program event trigger on demand (by event name, optionally scoped to a .gneol file path)
+         *
+         * @param {event: string, filePath: string, args: any}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async fireEvent(event: string, filePath: string, args: any): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.fireEvent', [event, filePath, args]);
+        },
+        /**
          * get chat history
          *
          * @param {id: string, limit: number, page: number}
@@ -157,15 +202,6 @@ export class RPCClient {
          */
         async trigger(id: string, message: string): Promise<rpcResponseType<any>> {
             return await RPCClient.apiCallback('GneolServer.trigger', [id, message]);
-        },
-        /**
-         * Client event
-         *
-         * @param {data: Partial<{ id: string, event: string, payload: any }> }
-         * @returns {Promise<rpcResponseType<any>>}
-         */
-        async clientEvent(data: Partial<{ id: string, event: string, payload: any }> ): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolServer.clientEvent', [data]);
         },
         /**
          * store a secret (API key or token)
@@ -234,7 +270,7 @@ export class RPCClient {
          * @param {command: string, options: Partial<{ key: string }> }
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async license(command: string, options: Partial<{ key: string }>): Promise<rpcResponseType<any>> {
+        async license(command: string, options: Partial<{ key: string }> ): Promise<rpcResponseType<any>> {
             return await RPCClient.apiCallback('GneolServer.license', [command, options]);
         },
         /**
@@ -247,14 +283,23 @@ export class RPCClient {
             return await RPCClient.apiCallback('GneolServer.chat', [id, message, image_urls]);
         },
         /**
-         * submit a form selection to an agent
+         * Client event
          *
-         * @param {id: string, message: string, selection: string}
+         * @param {data: Partial<{ id: string, type: string, data: any }> }
          * @returns {Promise<rpcResponseType<any>>}
          */
-        async submitForm(id: string, message: string, selection: string): Promise<rpcResponseType<any>> {
-            return await RPCClient.apiCallback('GneolServer.submitForm', [id, message, selection]);
-        }
+        async clientEvent(data: Partial<{ id: string, type: string, data: any }> ): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.clientEvent', [data]);
+        },
+        /**
+         * submit form
+         *
+         * @param {message: string, selection: string, id: string}
+         * @returns {Promise<rpcResponseType<any>>}
+         */
+        async submitForm(message: string, selection: string, id: string): Promise<rpcResponseType<any>> {
+            return await RPCClient.apiCallback('GneolServer.submitForm', [message, selection, id]);
+        },
     }
 
 }

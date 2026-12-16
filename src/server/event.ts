@@ -91,6 +91,10 @@ export class GneolEventEmitter {
         return await this.core.GneolServer.trigger(this.id, message)
     }
 
+    async clearMessages(){
+        return await this.core.GneolServer.clearSession(this.id);
+    }
+
     async clientEvent(data: any){
         return await this.core.GneolServer.clientEvent(data)
     }
