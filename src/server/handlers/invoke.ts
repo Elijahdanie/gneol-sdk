@@ -1,6 +1,4 @@
 import http from 'node:http';
-import crypto from 'node:crypto';
-import { Module } from '../../tool.js';
 import type { HandlerContext } from './types.js';
 
 /** True for non-null plain objects (not arrays). */
@@ -69,7 +67,7 @@ export function handleInvoke(req: http.IncomingMessage, res: http.ServerResponse
       }
     }
 
-    const id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 18);
+    // const id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 18);
 
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -77,9 +75,9 @@ export function handleInvoke(req: http.IncomingMessage, res: http.ServerResponse
       'Connection': 'keep-alive',
     });
 
-    ctx.streams.set(id, res);
+    ctx.streams.set(args.id, res);
 
     const emitter = ctx.portMap.get(mod)!;
-    emitter.emit('message', { id, type: 'invoke', method: methodKey, args, appKeys });
+    emitter.emit('message', { id: args.id, type: 'invoke', method: methodKey, args: args.args, appKeys });
   });
 }

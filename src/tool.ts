@@ -7,6 +7,7 @@ export type toolDefinition = {
     description?: string;
     parameters?: z.ZodTypeAny;
     output?: z.ZodTypeAny;
+    hide?: boolean;
     auth?: (input: any, id?: string) => Promise<boolean | string>
     action?: (input: any, id?: string) => Promise<string>
     func: (input: any, id?: string, apiKeys?: Record<string, string>) => Promise<any>
@@ -126,15 +127,15 @@ export class Module {
     }
 
     methodDoc = () => {
-        const definitions = Object.keys(this.methods).map(key => {
-            const m = this.methods[key];
-            return {
-                name: `${this.prefix ? this.prefix + '.' : ''}${this.name}.${m.name}`,
+        // filter out functions with hide
+        const definitions = Object.entries(this.methods)
+            .filter(([, m]) => !m.hide)
+            .map(([key, m]) => ({
+                name: key,
                 description: m.description,
                 input_schema: m.parameters ? zodToTs(m.parameters) : undefined,
                 output_schema: m.output ? zodToTs(m.output) : undefined,
-            }
-        });
+            }));
 
         return {
             definitions,
