@@ -1,5 +1,6 @@
 export { Server } from './server/server.js';
 export { Module } from './tool.js';
+export { ClientModule, ClientBridge } from './toolClient.js';
 // Gneol removed — use Program directly
 export { Program, ProgramHeader } from './resources/Programs/Program.js';
 export { Models } from './resources/Programs/Models.js';

@@ -349,6 +349,242 @@ To test SDK logic without persistence, create a mock `Database`. The interface u
 npx tsx examples/basic-usage.ts
 ```
 
+---
+
+## Custom Tools
+
+A **custom tool** is a worker script that exposes functions to your agents. Rather than reasoning abstractly, agents get real, typed capabilities: read a database, call an internal API, hit a file, query Stripe — anything you can write in JavaScript. Tools run in an isolated worker thread and are invoked by name.
+
+Two flavors exist:
+
+| Flavor | Class | Runs in | Use for |
+|--------|-------|---------|---------|
+| **Worker tool** | `Module` | Node worker thread | Backend work — DB, files, HTTP, secrets |
+| **Client tool** | `ClientModule` | Browser / frontend | UI work — DOM, forms, client-side state |
+
+---
+
+### 1. Writing a Worker Tool
+
+A worker tool is a `.js` (or `.ts`) file that imports `Module` from `gneol-sdk`, registers functions, and calls `parse()` to start listening.
+
+```js
+import { Module } from 'gneol-sdk';
+import { z } from 'zod';
+
+const mod = new Module('TicketTool');
+
+mod.tool({
+  name: 'lookup',
+  description: 'Search and retrieve customer support tickets by ID or email.',
+  parameters: z.object({
+    query: z.string().describe('Ticket ID or customer email'),
+    limit: z.number().optional().describe('Max results (default 10)'),
+  }),
+  output: z.object({
+    tickets: z.array(z.object({
+      id: z.string(),
+      subject: z.string(),
+      status: z.string(),
+    })),
+  }),
+  action: async (args) => `Searching tickets for "${args.query}"`,
+  func: async (args, id, apiKeys) => {
+    const res = await fetch(`https://api.example.com/tickets?q=${encodeURIComponent(args.query)}`);
+    const data = await res.json();
+    return { tickets: data.slice(0, args.limit ?? 10) };
+  },
+});
+
+mod.parse();
+```
+
+Once deployed, the function is callable by agents as:
+
+```
+tool.TicketTool.lookup({ query: 'customer@example.com' })
+```
+
+---
+
+### 2. The `tool()` Definition
+
+Every `mod.tool({...})` call accepts a definition object with the following fields:
+
+| Field | Type | Required | Purpose |
+|-------|------|----------|---------|
+| `name` | `string` | ✅ | The function name as agents see it. |
+| `func` | `(args, id?, apiKeys?) => Promise<any>` | ✅ | The implementation. Its return value is sent back to the agent. |
+| `description` | `string` | — | Tells the agent *when* to use this tool. Be specific — this is what the LLM reads. |
+| `parameters` | `z.ZodTypeAny` | — | **Zod schema** (not a string) for the input. Converted to a TypeScript type string for the agent. |
+| `output` | `z.ZodTypeAny` | — | **Zod schema** for the return value. Converted to a TypeScript type string. |
+| `action` | `(args, id?) => Promise<string>` | — | Human-readable log line streamed to the session *before* `func` runs. |
+| `auth` | `(args, id?) => Promise<boolean \| string>` | — | Permission gate. See [Permissions](#4-permissions-with-auth). |
+| `hide` | `boolean` | — | Hide the function from the agent's tool list (`methodDoc()` filters it out). Useful for internal helpers. |
+
+---
+
+### 3. Schemas: Zod In, TypeScript Out
+
+`parameters` and `output` **must be Zod schemas** — not JSON schema strings, not plain objects. The SDK converts them to TypeScript type strings via `zodToTs()` before handing them to the model.
+
+```js
+import { z } from 'zod';
+
+parameters: z.object({
+  email: z.string(),                 // email: string;
+  limit: z.number().optional(),      // limit?: number;
+  status: z.enum(['open', 'closed']), // status: 'open' | 'closed';
+  tags: z.array(z.string()),         // tags: string[];
+})
+```
+
+Optional fields become `?` in the generated type. The agent sees the TypeScript signature and infers how to call you.
+
+---
+
+### 4. Permissions with `auth`
+
+`auth` runs before `func` and lets you gate expensive or destructive actions behind human (or agent) approval. It returns one of three shapes:
+
+```js
+mod.tool({
+  name: 'deleteUser',
+  description: 'Permanently deletes a user account.',
+  parameters: z.object({ userId: z.string() }),
+  auth: async (args, id) => {
+    // (a) true  → proceed immediately, no prompt
+    // (b) false → deny; func never runs, agent gets 'Permission denied'
+    // (c) string → pause and ask; the string is the question shown to the user
+    return `Delete user ${args.userId}? This cannot be undone.`;
+  },
+  func: async (args) => { /* ... */ },
+});
+```
+
+| Return | Behavior |
+|--------|----------|
+| `true` | Run `func` immediately. |
+| `false` | Deny the call. The agent receives the string `'Permission denied'`. |
+| `string` | Emit an `auth` permission request whose `question` is that string. The call resumes only after explicit approval. |
+
+---
+
+### 5. Return Values and Errors
+
+`func` returns a value that is posted back to the agent as the invocation result. **Errors are caught and returned as a string** rather than thrown — a rejected `func` comes back to the agent as the `error.message` string, which the model can read and retry around.
+
+```js
+func: async (args) => {
+  if (!args.query) throw new Error('query is required');
+  return { tickets: [] };
+}
+// On failure, the agent receives: "query is required"
+```
+
+> ⚠️ Because a thrown error and a legitimate string return are indistinguishable to the caller, prefer returning structured objects (e.g. `{ ok: false, error: '...' }`) for failures you expect the agent to branch on.
+
+---
+
+### 6. Registering the Tool in a Program
+
+Declare the tool in your `.gneol` program with `tool()`:
+
+```gneol
+tool("TicketTool")
+  .script("./tools/ticket-lookup.js")
+  .description("Search and retrieve customer support tickets by ID or email.")
+```
+
+Or via the SDK:
+
+```typescript
+await program.tools.create({
+  name: 'ticket-lookup',
+  script: './tools/ticket-lookup.js',
+  description: 'Search and retrieve customer support tickets by ID or email.',
+});
+```
+
+| Function | Purpose |
+|----------|---------|
+| `.script("path")` | Path to the worker script. Relative paths resolve **relative to the `.gneol` file**, not the process CWD. |
+| `.description("text")` | Human-readable description of the module. |
+
+After `gneol-cli deploy -f your.gneol`, the agent's function list is rebuilt and `tool.<ModuleName>.<toolName>()` becomes callable. Reload the server if tools don't appear immediately.
+
+---
+
+### 7. Action Logs
+
+The optional `action` hook streams a readable line to the session before `func` runs — useful for surfacing *what the agent is about to do* to a UI:
+
+```js
+action: async (args) => `Fetching invoices for ${args.customerId}`,
+```
+
+If `action` throws, the SDK falls back to a default log of `${method} (${JSON.stringify(args)})`. If you omit `action` entirely, that same default is used.
+
+---
+
+### 8. Prefixing and Naming
+
+`Module` accepts an optional second argument — a prefix — which namespaces all of its functions:
+
+```js
+const mod = new Module('Tool', 'internal');
+// → tool.internal.Tool.lookup()
+```
+
+Without a prefix, the name is `tool.<ModuleName>.<toolName>()`. Choose a name that won't collide with built-in platform tools.
+
+---
+
+### 9. Client Tools (Browser Side)
+
+`ClientModule` mirrors `Module` but runs in the browser, so a frontend can expose its own functions to the agent — open a modal, fill a form, read client-side state.
+
+```typescript
+import { ClientModule } from 'gneol-sdk';
+import { z } from 'zod';
+
+const mod = new ClientModule('UI', 'https://localhost:3999');
+
+mod.tool({
+  name: 'openPanel',
+  description: 'Opens a side panel showing the given section.',
+  parameters: z.object({ section: z.string() }),
+  func: async (args) => {
+    document.querySelector(`#${args.section}`)?.classList.add('open');
+    return { opened: args.section };
+  },
+});
+
+// Pass this agent's id to bind the bridge
+mod.parse('gneol_soul_<your-agent-id>');
+```
+
+The differences from `Module`:
+
+- The bridge is **SSE** (`GneolEventEmitter` on a `client` event) rather than a worker thread.
+- `parse(agentId)` takes an **agent id** and immediately calls `sync()` to register the tool definitions with the server.
+- `methodDoc()` returns a plain array of definitions (the worker `Module` returns `{ definitions, name }`).
+- An invocation is another **bridged** invocation: the server's `info` / `invoke` events are handled, and the result is posted back tagged with the original `requestId`.
+
+---
+
+### 10. Troubleshooting
+
+| Symptom | Cause / Fix |
+|---------|-------------|
+| Tool not in the agent's list | Server not reloaded after deploy — restart it. |
+| `function does not exist` | Script-name mismatch: the registered name is `module.toolName`, not the file name. |
+| `eventsource` import error | Node runtime: `npm install eventsource` (it is a runtime dependency of the SDK). |
+| Permission prompt never resolves | `auth` returned a string and approval wasn't granted — the call is paused until the user answers. |
+| Agent never calls your tool | `description` too vague, or `parameters` schema absent. LLMs pick tools by their descriptions. |
+
+---
+
 ## License
 
 MIT © Gneol AI Platform
